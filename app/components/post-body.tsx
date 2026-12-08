@@ -135,23 +135,19 @@ function HagakiImg(props: {
 	);
 }
 
-const ADMONITION_STYLES: Record<string, string> = {
-	note: "border-l-sky-400 bg-sky-50/60",
-	tip: "border-l-emerald-400 bg-emerald-50/60",
-	info: "border-l-sky-400 bg-sky-50/60",
-	caution: "border-l-amber-400 bg-amber-50/60",
-	danger: "border-l-red-400 bg-red-50/60",
+const ADMONITION_LABELS: Record<string, string> = {
+	note: "メモ",
+	tip: "ヒント",
+	info: "情報",
+	caution: "注意",
+	danger: "警告",
 };
 
 function HagakiAdmonition(props: { kind?: string; children?: ReactNode }) {
 	const kind = props.kind ?? "note";
 	return (
-		<aside
-			data-admonition={kind}
-			className={`my-4 rounded-md border border-l-4 px-4 py-2 text-sm ${
-				ADMONITION_STYLES[kind] ?? ADMONITION_STYLES.note
-			}`}
-		>
+		<aside data-admonition={kind} className="admonition">
+			<p className="admonition-label">{ADMONITION_LABELS[kind] ?? ADMONITION_LABELS.note}</p>
 			{props.children}
 		</aside>
 	);

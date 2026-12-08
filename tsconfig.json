@@ -1,7 +1,8 @@
 {
+	"extends": "./.void/tsconfig.json",
 	"compilerOptions": {
 		"target": "ES2022",
-		"lib": ["ES2022", "DOM", "DOM.Iterable"],
+		"lib": ["ESNext", "DOM", "DOM.Iterable"],
 		"module": "ESNext",
 		"moduleResolution": "Bundler",
 		"jsx": "react-jsx",
@@ -12,14 +13,12 @@
 		"resolveJsonModule": true,
 		"skipLibCheck": true,
 		"noEmit": true,
-		"allowImportingTsExtensions": false,
 		"forceConsistentCasingInFileNames": true,
-		"verbatimModuleSyntax": false,
-		"types": ["vite/client", "node"],
+		"types": ["vite/client", "node", "void/env"],
 		"paths": {
 			"~/*": ["./app/*"]
 		}
 	},
-	"include": ["app/**/*", "vite.config.ts", "cloudflare.config.ts", ".cloudflare/types"],
+	"include": ["app/**/*", "vite.config.ts", "void.config.ts"],
 	"exclude": ["node_modules", "dist"]
 }

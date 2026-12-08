@@ -1,12 +1,13 @@
 import { fileURLToPath } from "node:url";
-import { cloudflare } from "@cloudflare/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
-import { tanstackStart } from "@tanstack/react-start/plugin/vite";
-import viteReact from "@vitejs/plugin-react";
+import { voidReact } from "@void/react/plugin";
+import { voidPlugin } from "void";
 import { defineConfig } from "vite-plus";
 
 const ignorePatterns = [
-	"**/app/routeTree.gen.ts",
+	"**/app/varlock-env.d.ts",
+	"**/.void/**",
+	"**/.void-wrangler.jsonc",
 	"**/.cloudflare/**",
 	"**/dist/**",
 	"**/node_modules/**",
@@ -15,15 +16,8 @@ const ignorePatterns = [
 const fsStub = fileURLToPath(new URL("./app/lib/node-fs-stub.ts", import.meta.url));
 
 export default defineConfig({
-	plugins: [
-		// Reads cloudflare.config.ts (the cf plugin beta has no configPath).
-		cloudflare({ viteEnvironment: { name: "ssr" } }),
-		tailwindcss(),
-		tanstackStart({
-			srcDirectory: "app",
-		}),
-		viteReact(),
-	],
+	plugins: [voidPlugin(), voidReact(), tailwindcss()],
+	// Matches the GitHub OAuth App's dev callback URL.
 	server: {
 		port: 3000,
 	},

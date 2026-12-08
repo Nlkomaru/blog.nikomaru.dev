@@ -7,7 +7,7 @@
 ## 作業完了後の流れ
 
 - 作業が終わったら、以下を続けて行うこと:
-  1. `pnpm run check:ci` (Biome) でリント・フォーマットを確認する
+  1. `pnpm run check:ci` (`vp check`) でリント・フォーマットを確認する
   2. `pnpm run build` でビルドが通ることを確認する
   3. `pnpm run typecheck` で TypeScript の型チェックが通ることを確認する
   4. すべての変更をコミットする
@@ -36,13 +36,12 @@ emoji コミットの概要
 ✨ Add new post editor feature
 🐛 Fix session check in author guard
 🔧 Update Cloudflare Workers deployment config
-🎨 Polish blog post layout with shadcn
+🎨 Polish blog post layout
 ```
 
-## GitHub Secrets の命名規則
+## シークレットの置き場所
 
-- GitHub Actions の仕様上、シークレット名を `GITHUB_` から始めることはできません（HTTP 422 エラーとなります）。
-- OAuth 認証情報などのシークレットは `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET` のように命名してください。
+- シークレットは GitHub Secrets ではなく AWS SSM Parameter Store（`/github/nlkomaru/blog.nikomaru.dev/`）に置き、`env/.env.schema` の `awsParam()` で参照してください。
 
 ## Issueについて
 

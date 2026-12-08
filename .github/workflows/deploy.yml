@@ -18,7 +18,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     env:
-      CF_SEND_TELEMETRY: "false"
+      VARLOCK_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v6
 
@@ -35,25 +35,20 @@ jobs:
 
       - run: pnpm run typecheck
 
+      # varlock reads the secrets from SSM Parameter Store (env/.env.schema)
+      # through the credentials of this OIDC role.
       - if: github.event_name == 'push'
-        name: Load Production Secrets
-        uses: nlkomaru/secret-manager@v2
+        uses: aws-actions/configure-aws-credentials@v4
         with:
-          project: "blog.nikomaru.dev"
-          env: "production"
-          shared-keys: |
-            CLOUDFLARE_ACCOUNT_ID
-            CLOUDFLARE_API_TOKEN
+          role-to-assume: arn:aws:iam::161381425016:role/github-actions-ssm-role
+          aws-region: ap-northeast-1
 
-      - if: github.event_name == 'push' && env.CLOUDFLARE_API_TOKEN != ''
+      # Secrets are synced before the deploy so new code never runs without them.
+      # Only the 4 #secret keys reach the Worker; CLOUDFLARE_* stay with the CLI.
+      - if: github.event_name == 'push'
+        name: Sync Worker secrets and deploy
         run: |
-          trap 'rm -f .secrets.vars' EXIT
-          cat << EOF > .secrets.vars
-          HAGAKI_GITHUB_TOKEN=${HAGAKI_GITHUB_TOKEN}
-          AUTH_SECRET=${AUTH_SECRET}
-          AUTH_GITHUB_ID=${AUTH_GITHUB_ID}
-          AUTH_GITHUB_SECRET=${AUTH_GITHUB_SECRET}
-          GITHUB_CLIENT_ID=${AUTH_GITHUB_ID}
-          GITHUB_CLIENT_SECRET=${AUTH_GITHUB_SECRET}
-          EOF
-          pnpm exec cf deploy --prebuilt --secrets-file .secrets.vars
+          # `void secret` reads its target from the gitignored .void/project.json.
+          pnpm exec varlock run --inject vars --filter '#deploy' -- void connect --platform cloudflare
+          pnpm run secrets:sync
+          pnpm run deploy

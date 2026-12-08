@@ -1,20 +1,16 @@
-import type { WikiCategory, WikiPostDetail } from "@morinoparty/hagaki";
+import { env } from "cloudflare:workers";
+import type { WikiPostDetail } from "@morinoparty/hagaki";
+import { committerFromBetterAuth } from "@morinoparty/hagaki/auth/better-auth";
 import { validateAvifUpload } from "@morinoparty/hagaki/image";
-import { createServerFn } from "@tanstack/react-start";
-import { requireSession } from "./auth-server";
-import { base64ToBytes } from "./base64";
-import { resolveCommitter } from "./committer";
+import { HTTPException } from "hono/http-exception";
+import type { AuthSession } from "./auth";
 import { getHagakiClient } from "./hagaki";
+import { imagePathsFor } from "./image-paths";
 import type { EncodedImage } from "./post-editor-images";
-import { emptyPost, postFrontmatter } from "./post-frontmatter";
-import { getStringEnv } from "./server-env";
 
-interface CommitPostInput {
+export interface CommitPostInput {
 	post: WikiPostDetail;
-	/**
-	 * Images referenced by the body that are not committed yet — the AVIF
-	 * bytes the editor kept in memory, base64-encoded for the JSON payload.
-	 */
+	/** Images referenced by the body that are not committed yet (base64 AVIF). */
 	images: EncodedImage[];
 	/** Repo paths of images that should be removed in this commit. */
 	deletePaths?: string[];
@@ -24,9 +20,8 @@ interface CommitPostInput {
 const UUID_REGEX = /^[a-f0-9-]{36}$/i;
 
 interface GetEditorPostInput {
+	/** Empty for a brand-new post. */
 	slug: string;
-	/** Seed values for a brand-new post (from the `/posts/new` form). */
-	seed?: { title?: string; category?: string };
 	/**
 	 * uuid carried back in the URL after the first save. Reused for a
 	 * not-yet-in-manifest post so a reload doesn't mint a fresh uuid and
@@ -35,107 +30,88 @@ interface GetEditorPostInput {
 	knownUuid?: string;
 }
 
-export const getEditorPostFn = createServerFn({ method: "GET" })
-	.validator((input: GetEditorPostInput) => input)
-	.handler(async ({ data }) => {
-		// エンドポイント単位の保護: server fn は直接叩ける RPC なので、
-		// レイアウト側の beforeLoad ではなくここで検証する(未認証 401)。
-		await requireSession();
-		const { env } = await import("cloudflare:workers");
-		const client = await getHagakiClient();
-		let existing: WikiPostDetail | null = null;
-		try {
-			existing = await client.posts.getBySlug(data.slug);
-		} catch {
-			// Not found on CDN or CDN unavailable
-		}
-		// A non-uuid `?uuid=` search param must not leak into repo paths —
-		// drop it and let emptyPost mint a fresh one instead.
-		const knownUuid =
-			data.knownUuid && UUID_REGEX.test(data.knownUuid) ? data.knownUuid : undefined;
-		const post = existing ?? {
-			...emptyPost(data.slug, knownUuid),
-			title: data.seed?.title ?? "",
-			category: data.seed?.category ?? "",
-		};
-		let categories: WikiCategory[] = [];
-		try {
-			categories = await client.categories.list();
-		} catch {
-			// Categories CDN unavailable
-		}
-		return {
-			post,
-			categories,
-			cdnBaseUrl: getStringEnv(env, "HAGAKI_CDN_BASE_URL"),
-		};
-	});
+/** Editor page data. Callers must run `requireAuthorPage` first. */
+export async function getEditorPost(data: GetEditorPostInput) {
+	const client = getHagakiClient();
+	const cdnPost = data.slug ? await client.posts.getBySlug(data.slug).catch(() => null) : null;
+	// A non-uuid `?uuid=` must not leak into repo paths — ignore it.
+	const knownUuid =
+		data.knownUuid && UUID_REGEX.test(data.knownUuid) ? data.knownUuid : cdnPost?.uuid;
+	// Read from the repo, not the CDN: a just-saved post is not deployed yet.
+	// A failed read must not become a blank editor that can overwrite the post.
+	const existing = knownUuid
+		? ((await client.posts.getFromRepo(knownUuid).catch(() => null)) ??
+			(cdnPost?.uuid === knownUuid
+				? cdnPost
+				: await client.posts.getByUuid(knownUuid).catch(() => null)))
+		: null;
+	if (knownUuid && !existing) throw new HTTPException(503, { message: "could not load post" });
+	const uuid = knownUuid ?? crypto.randomUUID();
+	const post: WikiPostDetail = existing ?? {
+		title: "",
+		slug: data.slug,
+		uuid,
+		description: "",
+		category: "",
+		thumbnail: null,
+		// Derived by the content pipeline (git history) — never authored.
+		created: null,
+		updated: null,
+		body: "",
+	};
+	// New posts derive their slug from the title; refuse slugs already in use.
+	const takenSlugs = existing ? [] : (await client.posts.list().catch(() => [])).map((p) => p.slug);
+	return { post, takenSlugs, cdnBaseUrl: env.HAGAKI_CDN_BASE_URL };
+}
 
 /**
  * Atomic save: validates every new image the editor sent, then commits the
- * markdown post, those images, AND any images the editor wants removed in a
- * single GitHub tree commit. Combining add/update/delete in one commit keeps
- * `git revert` and the editor's view of the repo in sync.
+ * post, those images and the removed images in a single commit.
  */
-export const commitPostFn = createServerFn({ method: "POST" })
-	.validator((input: CommitPostInput) => input)
-	.handler(async ({ data }) => {
-		await requireSession();
-		// Committer は userinfo 由来の OIDC sub + preferred_username
-		// (session.user.id は DB-less では不安定なため使わない —
-		// lib/committer.ts)。sub が hagaki の userId になる。
-		const committer = await resolveCommitter();
-		if (!data.post.uuid) {
-			throw new Error("commitPostFn: post.uuid is required (mint one on first save)");
-		}
-		// The uuid becomes a repo path segment — never trust the client.
-		if (!UUID_REGEX.test(data.post.uuid)) {
-			throw new Error(`commitPostFn: invalid post uuid "${data.post.uuid}"`);
-		}
+export async function commitPost(session: AuthSession, data: CommitPostInput) {
+	const { uuid, slug } = data.post;
+	// The uuid becomes a repo path segment — never trust the client.
+	if (!UUID_REGEX.test(uuid))
+		throw new HTTPException(400, { message: `invalid post uuid "${uuid}"` });
+	if (!slug) throw new HTTPException(400, { message: "slug is required" });
 
-		// A post only owns its own directory. Every path we add or delete in
-		// this commit must live under `content/article/<uuid>/assets/` — never
-		// trust the client to stay in its lane.
-		const articleDir = `content/article/${data.post.uuid}`;
-		const assetsPrefix = `${articleDir}/assets/`;
-		const assertOwned = (path: string, kind: string) => {
-			if (!path.startsWith(assetsPrefix) || path.includes("..") || path.endsWith("/")) {
-				throw new Error(`commitPostFn: refusing to ${kind} "${path}" — outside ${assetsPrefix}`);
-			}
-		};
-
-		const imageFiles: { path: string; content: Uint8Array }[] = [];
-		for (const { imageId, base64 } of data.images) {
-			if (!UUID_REGEX.test(imageId)) {
-				throw new Error(`commitPostFn: invalid image id "${imageId}"`);
-			}
-			const content = base64ToBytes(base64);
-			// 500KB + `ftyp` AVIF check — never commit arbitrary bytes.
+	// A post only owns its own assets directory — never trust the client to stay in it.
+	const assetsPrefix = imagePathsFor(uuid).repoDir;
+	const files = data.images.map(({ imageId, base64 }) => {
+		if (!UUID_REGEX.test(imageId))
+			throw new HTTPException(400, { message: `invalid image id "${imageId}"` });
+		const content = Uint8Array.fromBase64(base64);
+		// 500KB + `ftyp` AVIF check — never commit arbitrary bytes.
+		try {
 			validateAvifUpload(content);
-			const path = `${assetsPrefix}${imageId}.avif`;
-			assertOwned(path, "write");
-			imageFiles.push({ path, content });
+		} catch (e) {
+			throw new HTTPException(400, { message: e instanceof Error ? e.message : String(e) });
 		}
-
-		const deletePaths = data.deletePaths ?? [];
-		for (const path of deletePaths) assertOwned(path, "delete");
-
-		const { default: matter } = await import("gray-matter");
-		const client = await getHagakiClient();
-		const postPath = `${articleDir}/index.mdx`;
-		const markdown = matter.stringify(data.post.body || "", postFrontmatter(data.post));
-
-		const result = await client.commits.commitFiles({
-			files: [...imageFiles, { path: postPath, content: markdown }],
-			deletePaths,
-			committer,
-			commitMessage: commitMessage(data.post.slug, imageFiles.length, deletePaths.length),
-		});
-
-		return result;
+		return { path: `${assetsPrefix}${imageId}.avif`, content };
 	});
+	const deletePaths = data.deletePaths ?? [];
+	for (const path of deletePaths) {
+		if (!path.startsWith(assetsPrefix) || path.includes("..") || path.endsWith("/")) {
+			throw new HTTPException(400, {
+				message: `refusing to delete "${path}" — outside ${assetsPrefix}`,
+			});
+		}
+	}
 
-// gitmoji: 📝 = add/update content.
+	// The committer id must be stable across logins: the GitHub login.
+	const login = session.user.githubUsername as string;
+	const committer = committerFromBetterAuth(
+		{ user: { ...session.user, id: login } },
+		{ defaultEmail: `${login}@users.noreply.github.com` },
+	);
+	return getHagakiClient().posts.save(data.post, {
+		files,
+		deletePaths,
+		committer,
+		commitMessage: commitMessage(slug, files.length, deletePaths.length),
+	});
+}
+
 function commitMessage(slug: string, added: number, removed: number): string {
 	const segments: string[] = [];
 	if (added > 0) segments.push(`+${added} image${added === 1 ? "" : "s"}`);

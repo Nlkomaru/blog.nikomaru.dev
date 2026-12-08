@@ -1,79 +1,80 @@
 # blog.nikomaru.dev
 
-TanStack Start + Cloudflare Workers + [morinoparty/hagaki](https://github.com/morinoparty/hagaki) によるブログサイト。
-コンテンツストレージとして GitHub リポジトリ [`Nlkomaru/blog-content`](https://github.com/Nlkomaru/blog-content) を利用し、認証には Better Auth (GitHub OAuth) を用いて執筆権限を管理します。
+[Void](https://void.cloud) + Cloudflare Workers + [morinoparty/hagaki](https://github.com/morinoparty/hagaki) によるブログです。
+記事は GitHub リポジトリ [`Nlkomaru/blog-content`](https://github.com/Nlkomaru/blog-content) に保存し、執筆権限は Better Auth (GitHub OAuth) で管理します。
 
-## 機能・特徴
+## 機能
 
-- **TanStack Start (Vite + Cloudflare Workers)**: フルスタック SSR と高速なレスポンス
-- **shadcn / Tailwind CSS v4**: 洗練されたモダンな UI / モノクロームデザイン
-- **morinoparty/hagaki 連携**:
+- **Void (`void` + `@void/react`)**: Vite ベースの SSR、Cloudflare Workers へのデプロイ
+- **Tailwind CSS v4**、フォントは Gen Interface JP
+- **hagaki 連携**:
   - GitHub (`Nlkomaru/blog-content`) をストレージとする Headless CMS
-  - MDX 記事の読み書き、カテゴリ管理
-  - `@mdxeditor/editor` ベースのマークダウンエディタ
-  - 画像はブラウザで AVIF にエンコードし、本文と同一コミットで GitHub に保存 (`hagaki/pending-images`)
-- **Better Auth + GitHub OAuth ログイン制限**:
-  - `ALLOWED_USERS` (既定: `Nlkomaru`) によるアクセス制限
-  - 許可されたユーザーのみがサインインおよび記事・カテゴリの作成・編集可能
-  - 未認証・非許可ユーザーによる編集 API やルート（`/posts/new`, `/posts/$slug/edit` など）へのアクセスを多層防御でブロック
-  - Better Auth のセッションから自動で GitHub コミッター情報 (`Nlkomaru <...@users.noreply.github.com>`) を生成
+  - MDXEditor ベースのエディタ
+  - 画像はブラウザで AVIF にエンコードし、本文と同じコミットで保存 (`hagaki/pending-images`)
+- **Better Auth + GitHub OAuth**:
+  - `ALLOWED_USERS`（既定: `Nlkomaru`）の GitHub login だけがサインイン・執筆できる
+  - DB を持たず、セッションは Cookie キャッシュに載せる
+  - 編集ページの loader と保存 API の冒頭で執筆者を検査する
+  - コミッター情報はセッションの GitHub login から生成する
+- **varlock**: 環境変数を `env/.env.schema` で定義・検証する
 
 ## ディレクトリ構成
 
-| パス                            | 内容                                                                                                                                                         |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `app/routes/`                   | TanStack Router によるファイルベースルート (`/`, `/posts`, `/posts/$slug`, `/posts/new`, `/posts/$slug/edit`, `/categories`, `/auth/sign-in`, `/api/auth/$`) |
-| `app/lib/auth.ts`               | Better Auth 設定 (GitHub OAuth, DB-less セッション, ログイン制限フック)                                                                                      |
-| `app/lib/auth-server.ts`        | サーバーサイドでの執筆権限ガード (`requireSession`)                                                                                                          |
-| `app/lib/auth-fns.ts`           | クライアント / ルーター用セッション取得 RPC (`checkAuthorSessionFn`)                                                                                         |
-| `app/lib/hagaki.ts`             | hagaki クライアント生成 (`Nlkomaru/blog-content`)                                                                                                            |
-| `app/lib/committer.ts`          | セッションから git コミッター情報を解決                                                                                                                      |
-| `app/lib/post-editor-server.ts` | 記事保存用の Server Function (本文と AVIF 画像を 1 コミットで GitHub へ)                                                                                     |
-| `cloudflare.config.ts`          | Worker 設定 (Cloudflare Vite プラグイン)                                                                                                                     |
+| パス                            | 内容                                                                               |
+| ------------------------------- | ---------------------------------------------------------------------------------- |
+| `app/pages/`                    | ページ (`/`, `/posts/[slug]`, `/posts/new`, `/posts/[slug]/edit`, `/auth/sign-in`) |
+| `app/routes/`                   | API (`/api/auth/*` は Better Auth、`/api/posts/commit` は記事保存)                 |
+| `app/middleware/01.session.ts`  | リクエストごとにセッションを解決する                                               |
+| `app/lib/auth.ts`               | Better Auth 設定と執筆者ガード (`requireAuthor`, `requireAuthorPage`)              |
+| `app/lib/post-editor-server.ts` | 記事の取得と保存 (`posts.save` で本文と AVIF 画像を 1 コミットにする)              |
+| `app/env.ts`                    | Void に Worker シークレット名を宣言する                                            |
+| `env/.env.schema`               | 環境変数の定義 (varlock)                                                           |
+| `void.config.ts`                | Worker 名、カスタムドメイン、head、公開 Worker vars                                |
 
-## 設定
+## 環境変数
 
-公開してよい設定は `cloudflare.config.ts` に定義されています:
+すべて `env/.env.schema` に定義しています。Void はリポジトリ直下の `.env.*` / `.dev.vars*` を受け付けないため、varlock のファイルは `env/` に置きます。直下に `.env` や `.dev.vars` が残っている場合は削除し、値を `env/.env.local` に移してください。
 
-- `HAGAKI_GITHUB_OWNER`: `"Nlkomaru"`
-- `HAGAKI_GITHUB_REPO`: `"blog-content"`
-- `HAGAKI_GITHUB_BRANCH`: `"main"`
-- `HAGAKI_CDN_BASE_URL`: コンテンツ配信 URL
-- `ALLOWED_USERS`: 執筆許可ユーザーの GitHub ユーザー名（カンマ区切りで複数指定可、既定: `"Nlkomaru"`）
+| 種類                     | 変数                                                                                                                                      | 渡し先                          |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| 公開設定 (`#worker`)     | `HAGAKI_CDN_BASE_URL`, `HAGAKI_GITHUB_OWNER`, `HAGAKI_GITHUB_REPO`, `HAGAKI_GITHUB_BRANCH`, `HAGAKI_GITHUB_CONTENT_PATH`, `ALLOWED_USERS` | Worker vars（スキーマの既定値） |
+| シークレット (`#secret`) | `HAGAKI_GITHUB_TOKEN`, `AUTH_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`                                                          | Worker secrets（SSM から取得）  |
+| デプロイ用 (`#deploy`)   | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`                                                                                           | `void` CLI のみ（SSM から取得） |
 
-### シークレット (Secrets)
+シークレットとデプロイ用の値は AWS SSM Parameter Store（`ap-northeast-1`）から `awsParam()` で取得します。ブログ固有の値は `/github/nlkomaru/blog.nikomaru.dev/`、Cloudflare の値は `/github/nlkomaru/shared/` にあります。AWS の認証は既定のクレデンシャルチェーン（ローカルは AWS プロファイル、CI は OIDC ロール `github-actions-ssm-role`）を使います。
 
-| シークレット名         | 内容                                                                       |
-| ---------------------- | -------------------------------------------------------------------------- |
-| `HAGAKI_GITHUB_TOKEN`  | `Nlkomaru/blog-content` の Contents (Read and write) 権限を持つ GitHub PAT |
-| `AUTH_SECRET`          | Better Auth の暗号鍵 (`openssl rand -base64 32`)                           |
-| `GITHUB_CLIENT_ID`     | GitHub OAuth App の Client ID                                              |
-| `GITHUB_CLIENT_SECRET` | GitHub OAuth App の Client Secret                                          |
+シークレットを追加するときは、SSM にパラメータを作り、`env/.env.schema`（`@tag(secret)` + `awsParam()`）と `app/env.ts` の両方に追加します。
 
-ローカル開発では `.dev.vars` に設定します:
+GitHub OAuth App のコールバック URL:
 
-```sh
-cp .dev.vars.example .dev.vars
-```
-
-> **GitHub OAuth App 設定のコールバック URL:**
->
-> - ローカル開発: `http://localhost:8787/api/auth/callback/github`
-> - 本番環境: `https://<your-worker-domain>/api/auth/callback/github`
+- ローカル開発: `http://localhost:3000/api/auth/callback/github`
+- 本番環境: `https://blog.nikomaru.dev/api/auth/callback/github`
 
 ## ローカル開発
 
+1. `pnpm install`
+2. AWS の認証情報を用意する（`aws configure` など）。SSM の本番値を使いたくない項目だけ `env/.env.local` で上書きする（ローカル用 OAuth App など）
+3. `pnpm run env:check` で検証する
+4. `pnpm run dev`（`varlock run --inject vars -- vp dev`、`env/.env.local` を変えたら再起動）
+
 ```sh
-pnpm install
-pnpm run dev        # cf dev (Vite + Cloudflare Workers)
-pnpm run check      # biome check
-pnpm run typecheck  # cf workers types && tsc
-pnpm run build      # cf build (本番ビルド検証)
+pnpm run check      # vp check --fix (Oxlint / Oxfmt)
+pnpm run typecheck  # void prepare && tsc
+pnpm run build      # vp build
 ```
+
+必要なら `varlock encrypt --file env/.env.local` で値を端末内で暗号化できます。
 
 ## デプロイ
 
+main への push で GitHub Actions が `void connect` → `pnpm run secrets:sync` → `pnpm run deploy` を実行します。PR では check / build / typecheck のみ実行します。
+
+ローカルから行う場合は、先に `env/.env.local` を退避してください（値は SSM から読まれます）。varlock は `env/.env.local` を常に読み込むため、開発用の上書きが本番に載ってしまいます。`secrets:sync` と `deploy` は CI 以外で `env/.env.local` があると中断します。
+
 ```sh
-# .env に CLOUDFLARE_ACCOUNT_ID と CLOUDFLARE_API_TOKEN を設定
-pnpm run deploy
+pnpm exec void connect --platform cloudflare  # 初回のみ (.void/project.json を作る)
+pnpm run secrets:sync  # #secret の 4 つを Worker secrets に一括登録
+pnpm run deploy        # void deploy
 ```
+
+初回の `void deploy` はローカルで対話的に実行し、生成された `void.lock.json` をコミットしてから CI に任せてください。

@@ -1,119 +1,189 @@
 @import "tailwindcss";
-@import "tw-animate-css";
 
-/* Monochrome shadcn "neutral" light theme — pure black / white / gray
-   (zero-chroma oklch). `destructive` keeps a restrained red so errors stay
-   legible. Light-only: no `.dark` overrides. */
-@theme inline {
-	--color-background: var(--background);
-	--color-foreground: var(--foreground);
-	--color-card: var(--card);
-	--color-card-foreground: var(--card-foreground);
-	--color-popover: var(--popover);
-	--color-popover-foreground: var(--popover-foreground);
-	--color-primary: var(--primary);
-	--color-primary-foreground: var(--primary-foreground);
-	--color-secondary: var(--secondary);
-	--color-secondary-foreground: var(--secondary-foreground);
-	--color-muted: var(--muted);
-	--color-muted-foreground: var(--muted-foreground);
-	--color-accent: var(--accent);
-	--color-accent-foreground: var(--accent-foreground);
-	--color-destructive: var(--destructive);
-	--color-destructive-foreground: var(--destructive-foreground);
-	--color-border: var(--border);
-	--color-input: var(--input);
-	--color-ring: var(--ring);
-	--radius-sm: calc(var(--radius) - 4px);
-	--radius-md: calc(var(--radius) - 2px);
-	--radius-lg: var(--radius);
-	--radius-xl: calc(var(--radius) + 4px);
-}
-
-:root {
-	--background: oklch(1 0 0);
-	--foreground: oklch(0.145 0 0);
-	--card: oklch(1 0 0);
-	--card-foreground: oklch(0.145 0 0);
-	--popover: oklch(1 0 0);
-	--popover-foreground: oklch(0.145 0 0);
-	--primary: oklch(0.205 0 0);
-	--primary-foreground: oklch(0.985 0 0);
-	--secondary: oklch(0.97 0 0);
-	--secondary-foreground: oklch(0.205 0 0);
-	--muted: oklch(0.97 0 0);
-	--muted-foreground: oklch(0.556 0 0);
-	--accent: oklch(0.97 0 0);
-	--accent-foreground: oklch(0.205 0 0);
-	--destructive: oklch(0.577 0.245 27.325);
-	--destructive-foreground: oklch(0.985 0 0);
-	--border: oklch(0.922 0 0);
-	--input: oklch(0.922 0 0);
-	--ring: oklch(0.708 0 0);
-	--radius: 0.625rem;
+@theme {
+	--font-sans: "Gen Interface JP", sans-serif;
+	--font-display: "Gen Interface JP Display", "Gen Interface JP", sans-serif;
+	--color-paper: #ffffff;
+	--color-ink: #1d252c;
+	--color-sub: #646d78;
+	--color-faint: #b4bac1;
+	--color-wash: #f2f4f6;
+	--color-focus: #3b82f6;
+	--color-taken: #c2410c;
 }
 
 @layer base {
-	* {
-		@apply border-border;
+	html {
+		background: var(--color-paper);
+		color: var(--color-ink);
+		font-size: 1.0625rem;
+		line-height: 1.85;
+		letter-spacing: 0.02em;
+		-webkit-text-size-adjust: 100%;
 	}
-	body {
-		@apply bg-background text-foreground antialiased;
-		font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	::selection {
+		background: rgb(59 130 246 / 0.18);
 	}
-	h1 {
-		@apply text-3xl font-bold tracking-tight mt-2 mb-4;
+	:focus-visible {
+		outline: 2px solid var(--color-focus);
+		outline-offset: 2px;
 	}
-	h2 {
-		@apply text-2xl font-bold tracking-tight mt-8 mb-3;
+	a,
+	button {
+		transition:
+			color 150ms,
+			background-color 150ms,
+			opacity 150ms;
 	}
-	h3 {
-		@apply text-xl font-semibold mt-6 mb-2;
-	}
-	h4 {
-		@apply text-lg font-semibold mt-4 mb-2;
-	}
-	h1:first-child,
-	h2:first-child,
-	h3:first-child,
-	h4:first-child {
-		@apply mt-0;
-	}
-	p {
-		@apply leading-relaxed mb-4;
-	}
-	code {
-		@apply rounded bg-muted px-1 py-0.5 font-mono text-[0.9em];
+	@media (prefers-reduced-motion: reduce) {
+		*,
+		*::before,
+		*::after {
+			transition: none !important;
+			animation: none !important;
+		}
 	}
 }
 
-/* ---- MDXEditor image styling ----------------------------------------- */
+@layer components {
+	.page {
+		@apply mx-auto max-w-[680px] px-5 sm:px-8;
+	}
+	.post-title {
+		font-family: var(--font-display);
+		font-weight: 700;
+	}
+	.title-link:hover {
+		@apply text-sub;
+	}
+	.nav-link {
+		@apply text-sub hover:text-ink;
+	}
+	.btn {
+		@apply rounded-full bg-ink px-6 py-2 text-sm font-bold text-paper hover:bg-sub disabled:pointer-events-none disabled:opacity-40;
+	}
+	.bare-input {
+		@apply w-full resize-none bg-transparent placeholder:text-faint;
+	}
 
-[data-editor-block-type="image"] {
-	@apply relative inline-block mt-5 mr-5;
+	/* Article body (post page and editor). Preflight resets these elements. */
+	.article {
+		& > :first-child {
+			margin-top: 0;
+		}
+		& p,
+		& ul,
+		& ol,
+		& pre,
+		& blockquote,
+		& table {
+			margin: 1.6em 0;
+		}
+		& h1,
+		& h2 {
+			@apply font-bold;
+			font-size: 1.25em;
+			margin: 2.4em 0 0.8em;
+		}
+		& h3,
+		& h4 {
+			@apply font-bold;
+			font-size: 1.05em;
+			margin: 2em 0 0.6em;
+		}
+		& strong {
+			@apply font-bold;
+		}
+		& ul {
+			@apply list-disc pl-6;
+		}
+		& ol {
+			@apply list-decimal pl-6;
+		}
+		& li + li {
+			margin-top: 0.3em;
+		}
+		& a {
+			@apply underline decoration-faint underline-offset-[3px] hover:decoration-ink;
+		}
+		& blockquote {
+			@apply rounded-xl bg-wash px-5 py-4 text-sub;
+			& > :first-child {
+				margin-top: 0;
+			}
+			& > :last-child {
+				margin-bottom: 0;
+			}
+		}
+		& code {
+			@apply rounded bg-wash px-1.5 py-0.5 font-mono text-[0.88em];
+		}
+		& pre {
+			@apply overflow-x-auto rounded-lg bg-wash p-4 text-[0.9em] leading-relaxed;
+			& code {
+				@apply bg-transparent p-0;
+			}
+		}
+		& img {
+			@apply h-auto max-w-full rounded-lg;
+		}
+		& hr {
+			@apply my-12 border-0 text-center;
+			&::after {
+				@apply text-faint;
+				content: "＊";
+			}
+		}
+		& table {
+			@apply block overflow-x-auto text-[0.94em];
+			& th,
+			& td {
+				@apply px-3 py-1.5 text-left align-top;
+			}
+			& tr:nth-child(even) {
+				@apply bg-wash;
+			}
+		}
+	}
+	.admonition {
+		@apply my-[1.6em] rounded-xl bg-wash px-5 py-4;
+		& > :nth-child(2) {
+			margin-top: 0;
+		}
+		& > :last-child {
+			margin-bottom: 0;
+		}
+	}
+	.admonition-label {
+		@apply text-sm font-bold text-sub;
+		margin: 0 0 0.25em !important;
+	}
 }
 
-[data-editor-block-type="image"] img {
-	@apply rounded-lg max-w-full h-auto block shadow-sm;
+/*
+ * MDXEditor ships unlayered CSS that loads after this file, so these overrides are
+ * unlayered and one class more specific. The toolbar becomes one wash-coloured row;
+ * the writing area is the article itself.
+ */
+.page .mdxeditor {
+	--baseBg: var(--color-wash);
+	--font-body: var(--font-sans);
+	font-family: var(--font-sans);
 }
-
-[class*="editImageToolbar"] {
-	@apply absolute! -top-3.5! -right-3.5! flex gap-1 p-1 rounded-full bg-card shadow-md ring-1 ring-border opacity-0 translate-y-1 pointer-events-none transition-all duration-150;
+.page .mdxeditor-toolbar {
+	border-radius: 12px;
+	top: 0;
+	/* Wrap instead of scrolling: mobile hides the scrollbar, so clipped buttons vanish. */
+	flex-wrap: wrap;
+	overflow-x: visible;
 }
-
-[data-editor-block-type="image"]:hover [class*="editImageToolbar"],
-[data-editor-block-type="image"]:focus-within [class*="editImageToolbar"] {
-	@apply opacity-100 translate-y-0 pointer-events-auto;
+.mdxeditor-root-contenteditable .article {
+	padding: 1.5rem 0 0;
+	color: var(--color-ink);
 }
-
-[class*="editImageButton"] {
-	@apply inline-flex items-center justify-center w-7 h-7 rounded-full border-0 bg-transparent text-muted-foreground cursor-pointer transition-colors hover:bg-accent hover:text-foreground;
-}
-
-[class*="editImageButton"] svg {
-	@apply w-4 h-4;
-}
-
-[class*="focusedImage"] {
-	@apply outline-2 outline-primary outline-offset-2 rounded-lg;
+.mdxeditor-popup-container [role="dialog"],
+.mdxeditor-popup-container [data-radix-popper-content-wrapper] > * {
+	border: 0;
+	filter: none;
+	box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.12);
 }
