@@ -1,12 +1,14 @@
 node_modules
 dist
 .cloudflare/
-.tanstack
+.void/
+.void-wrangler.jsonc
+.wrangler
 *.log
 .DS_Store
 .idea
 .vscode
 .env
 .env.local
+.env.*.local
 .dev.vars
-app/routeTree.gen.ts

@@ -6,7 +6,6 @@ import {
 	PendingImageError,
 	startPending,
 } from "@morinoparty/hagaki/pending-images";
-import { bytesToBase64 } from "./base64";
 import { imagePathsFor } from "./image-paths";
 
 /**
@@ -33,14 +32,6 @@ export async function handleInsertImage(file: File): Promise<ImageComponentAttrs
 		height: entry.height,
 		alt: "",
 	};
-}
-
-/**
- * 旧形式 `![alt](/article/...)` 画像の表示 URL 解決（CDN のみ）。
- * `<Image />` は `imagePreviewUrlFor` 側で解決される。
- */
-export async function handleImagePreview(src: string, cdnBaseUrl: string): Promise<string> {
-	return resolveCdnUrl(src, cdnBaseUrl);
 }
 
 /** server function に JSON で渡す画像。AVIF バイト列を base64 にしたもの。 */
@@ -73,7 +64,7 @@ export async function collectNewImages(
 	return Promise.all(
 		images.map(async ({ imageId, blob }) => ({
 			imageId,
-			base64: bytesToBase64(new Uint8Array(await blob.arrayBuffer())),
+			base64: new Uint8Array(await blob.arrayBuffer()).toBase64(),
 		})),
 	);
 }

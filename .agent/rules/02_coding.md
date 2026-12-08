@@ -15,13 +15,13 @@
 - コードよりも型を重視
 - 複雑さに応じてアプローチを調整
 - **Client / Server の境界を厳格に保持**:
-  - Cloudflare Workers の環境変数・バインディング（`cloudflare:workers`）やサーバー専用パッケージ（`@tanstack/react-start/server`）をクライアント用バンドルに混入させないこと。
-  - クライアントから呼び出す処理は TanStack Start の `createServerFn` 経由で行うこと。
+  - サーバー処理は `*.server.ts`（loader / actions）、`app/routes/`（API）、`app/middleware/`、`app/lib/` のサーバー専用モジュールに置くこと。
+  - `cloudflare:workers` やサーバー専用モジュールをクライアントから import しないこと（型だけなら `import type`）。
 
 ## コードスタイル
 
 - 常に既存コードの設計や記法を参考にしてください。
-- Biome（`biome.json`）のフォーマットおよびリント規則を遵守してください（タブインデント、ダブルクォート）。
+- `vp check`（Oxlint / Oxfmt）のリント・フォーマット規則を遵守してください（タブインデント、ダブルクォート）。
 - 書籍「リーダブルコード」のようなベストプラクティスを常に適用してください。
 - コードの意図・背景などのコメントを日本語で積極的に入れてください。またエクスポートする関数や型には TSDoc/JSDoc を入れることが推奨されます。
 - コンポーネントや関数ごとに適切にファイルを分割してください。

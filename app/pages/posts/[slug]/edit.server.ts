@@ -1,0 +1,16 @@
+import { defineHandler, type InferProps } from "void";
+import type { PageParams } from "void/routes";
+import { requireAuthorPage } from "../../../lib/auth";
+import { getEditorPost } from "../../../lib/post-editor-server";
+
+// MDXEditor is client-only; the loader still runs and its props are embedded in the shell.
+export const ssr = false;
+
+export type Props = InferProps<typeof loader>;
+
+export const loader = defineHandler(async (c) => {
+	requireAuthorPage(c);
+	const { slug } = c.req.param() as PageParams<"/posts/[slug]/edit">;
+	// uuid pinned in the URL after the first save (see PostEditor).
+	return getEditorPost({ slug, knownUuid: c.req.query("uuid") });
+});

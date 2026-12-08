@@ -1,0 +1,35 @@
+import { Link, useShared } from "@void/react";
+import { routeUrl } from "void/routes";
+import { PostBody } from "~/components/post-body";
+import { formatDate } from "../../lib/format-date";
+import type { Props } from "./[slug].server";
+
+export default function PostPage(post: Props) {
+	const { session } = useShared();
+	return (
+		<article>
+			<header className="mb-12">
+				<h1 className="post-title text-[1.75rem] leading-[1.4] sm:text-[2rem]">
+					{post.title || post.slug}
+				</h1>
+				<div className="mt-3 flex gap-4 text-sm text-sub">
+					{post.created && <time className="tabular-nums">{formatDate(post.created)}</time>}
+					{session?.isAuthor && (
+						<Link
+							href={routeUrl("/posts/[slug]/edit", { params: { slug: post.slug } })}
+							className="nav-link"
+						>
+							編集
+						</Link>
+					)}
+				</div>
+			</header>
+			<PostBody
+				markdown={post.body}
+				articleId={post.uuid}
+				cdnBaseUrl={post.cdnBaseUrl}
+				className="article"
+			/>
+		</article>
+	);
+}

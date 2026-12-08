@@ -4,6 +4,8 @@ catalog:
 
 overrides:
   vite@*: "catalog:"
+  # A second hono copy breaks void's CloudContext types.
+  hono: 4.13.24
 
 peerDependencyRules:
   allowAny:
@@ -12,6 +14,7 @@ peerDependencyRules:
 allowBuilds:
   esbuild: true
   workerd: true
+  better-sqlite3: false
 
 minimumReleaseAgeExclude:
   - "@voidzero-dev/vite-plus-core@1.5.1"
@@ -24,3 +27,4 @@ minimumReleaseAgeExclude:
   - "@voidzero-dev/vite-plus-win32-arm64-msvc@1.5.1"
   - "@voidzero-dev/vite-plus-win32-x64-msvc@1.5.1"
   - vite-plus@1.5.1
+  - hono@4.13.24

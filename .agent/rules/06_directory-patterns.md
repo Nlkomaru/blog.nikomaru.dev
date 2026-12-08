@@ -1,25 +1,29 @@
 ## ディレクトリ配置規則
 
-- `app/routes/` - TanStack Router によるファイルベースルーティング
-  - `__root.tsx`: ルートレイアウト（ナビゲーションバー、フッター、HTML構造）
-  - `index.tsx`: トップページ（最新記事一覧、自己紹介、タグ/カテゴリリンク）
-  - `posts/index.tsx`: 記事一覧ページ（検索・カテゴリフィルタ）
-  - `posts/$slug/index.tsx`: 記事詳細ページ（MDX レンダリング、AVIF 画像表示）
-  - `posts/new.tsx`: 記事新規作成ページ（Better Auth 認証ガード、MDXEditor、画像アップロード）
-  - `posts/$slug/edit.tsx`: 記事編集ページ
-  - `categories/index.tsx`: カテゴリ一覧
-  - `categories/new.tsx`, `categories/$slug/edit.tsx`: カテゴリ新規作成・編集
-  - `auth/sign-in.tsx`: GitHub サインイン・執筆者認証ページ
-  - `api/auth/$.ts`: Better Auth API ハンドラーエンドポイント
-- `app/components/ui/` - shadcn/ui プリミティブコンポーネント（Button, Input, Card, Badge, Label など）
-- `app/components/` - アプリ共通 UI コンポーネント（Navigation, CategoryForm, CategoryInput, GitHubIcon など）
-- `app/lib/` - ヘルパー関数、認証、サーバー関数
-  - `auth.ts`: Better Auth 設定本体（ユーザー制限フック `validateUserInfo`）
-  - `auth-client.ts`: クライアント用 Better Auth クライアント
-  - `auth-server.ts`: サーバー専用のセッション検証・認可関数
-  - `auth-fns.ts`: TanStack Start Server Function（セッション確認 RPC）
-  - `category-server.ts`: カテゴリ取得・更新用 Server Function
-  - `committer.ts`: Better Auth セッションから GitHub コミッター情報を解決する関数
-- `cloudflare.config.ts` - Cloudflare Workers 設定（カスタムドメイン、バインディング、環境変数）
-- `biome.json` - コード品質管理（Biome linter / formatter 設定）
-- `.github/workflows/deploy.yml` - 本番デプロイ用 GitHub Actions ワークフロー
+`void.config.ts` の `sourceDir: "app"` により、Void の規約ディレクトリは `app/` 配下にあります。
+
+- `app/pages/` - ページ（ファイルベースルーティング）。`X.server.ts` に `loader` / `actions` / `head`、`X.tsx` にコンポーネント
+  - `layout.tsx`: ルートレイアウト（ヘッダー）。`useShared()` でセッションを読む
+  - `index.tsx`: トップページ（記事一覧）
+  - `posts/[slug].tsx`: 記事詳細ページ
+  - `posts/new.tsx`: 記事新規作成ページ（`ssr = false`、スラッグはタイトルから生成）
+  - `posts/[slug]/edit.tsx`: 記事編集ページ（`ssr = false`、保存後は `?uuid=` を URL に保持）
+  - `auth/sign-in.tsx`: GitHub サインイン / サインアウト（page actions）
+  - `_not-found.tsx`, `_error.tsx`: エラー表示
+- `app/routes/` - API ルート
+  - `api/auth/[...all].ts`: Better Auth ハンドラー
+  - `api/posts/commit.ts`: 記事保存 API（Origin / Content-Type 検査 + `requireAuthor`）
+- `app/middleware/01.session.ts` - リクエストごとにセッションを解決し、`authSession` と `shared` を設定
+- `app/env.ts` - Void に Worker シークレット名を宣言する（値は varlock）
+- `app/components/` - `editor.tsx`, `post-editor.tsx`, `post-body.tsx`, `editor-i18n.ts`
+- `app/lib/` - サーバー / 共通ヘルパー
+  - `auth.ts`: Better Auth 設定（`validateUserInfo` による制限）と `isAllowedAuthor` / `requireAuthor` / `requireAuthorPage`
+  - `hagaki.ts`: hagaki クライアント生成
+  - `post-editor-server.ts`: 記事取得（`getEditorPost`）と保存（`commitPost`）
+  - `post-editor-images.ts`, `image-paths.ts`: エディタの画像処理
+- `app/varlock-env.d.ts` - varlock が生成する型（コミットする）。`app/worker-env.d.ts` で `cloudflare:workers` の `env` に割り当てる
+- `env/.env.schema` - 環境変数の定義（varlock）。ローカル値は `env/.env.local`（gitignore）
+- `scripts/sync-worker-secrets.sh` - Worker シークレットの一括登録
+- `void.config.ts` - Void 設定（Worker 名、カスタムドメイン、head、公開 Worker vars）
+- `vite.config.ts` - Vite+ 設定（`vp check` / build）
+- `.github/workflows/deploy.yml` - CI（check / build / typecheck）と main への push 時のデプロイ
