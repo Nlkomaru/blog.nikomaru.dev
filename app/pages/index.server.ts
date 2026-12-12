@@ -1,6 +1,5 @@
 import { defineHandler, type InferProps } from "void";
 import { isAllowedAuthor } from "../lib/auth";
-import { type DraftSummary, loadAuthorDrafts } from "../lib/drafts";
 import { postDateSortKey, resolvePostDate } from "../lib/format-date";
 import { getHagakiClient } from "../lib/hagaki";
 
@@ -18,8 +17,16 @@ export const loader = defineHandler(async (c) => {
 		});
 
 	// 執筆者がログインしているときだけリポジトリ内の下書きを取得し、公開読者には GitHub API を叩かない。
-	const drafts: DraftSummary[] = isAllowedAuthor(c.get("authSession")?.user)
-		? await loadAuthorDrafts(client, new Set(published.map((p) => p.uuid)), cdnLoaded)
+	const drafts = isAllowedAuthor(c.get("authSession")?.user)
+		? (
+				await client.posts
+					.listDrafts({
+						publishedUuids: new Set(published.map((p) => p.uuid)),
+						cdnLoaded,
+						limit: 20,
+					})
+					.catch(() => [])
+			).map(({ uuid, title, slug }) => ({ uuid, title, slug }))
 		: [];
 
 	c.header(

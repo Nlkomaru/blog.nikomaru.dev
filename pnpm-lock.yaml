@@ -189,8 +189,8 @@ importers:
         specifier: 1.2.4
         version: 1.2.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@morinoparty/hagaki':
-        specifier: 0.4.0
-        version: 0.4.0(@mdxeditor/editor@4.3.4(@codemirror/language@6.13.1)(@lezer/highlight@1.2.5)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(yjs@13.6.33))(@mdxeditor/gurx@1.2.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(lexical@0.48.0(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
+        specifier: 0.5.0
+        version: 0.5.0(@mdxeditor/editor@4.3.4(@codemirror/language@6.13.1)(@lezer/highlight@1.2.5)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(yjs@13.6.33))(@mdxeditor/gurx@1.2.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(lexical@0.54.0(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rehype-react@8.0.0(supports-color@10.2.2))(remark-directive@4.0.0(supports-color@10.2.2))(remark-gfm@4.0.1(supports-color@10.2.2))(remark-rehype@11.1.2)(supports-color@10.2.2)
       '@void/react':
         specifier: 1.13.1
         version: 1.13.1(@voidzero-dev/vite-plus-core@1.5.1(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(void@1.13.1(@types/node@26.6.5)(@voidzero-dev/vite-plus-core@1.5.1(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(arktype@3.0.4)(kysely@0.29.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(valibot@1.6.0(typescript@7.0.2))(vitest@5.1.0)(workerd@1.20261127.1)(zod@4.6.7))
@@ -201,8 +201,8 @@ importers:
         specifier: 4.13.24
         version: 4.13.24
       lexical:
-        specifier: 0.48.0
-        version: 0.48.0(typescript@7.0.2)
+        specifier: 0.54.0
+        version: 0.54.0(typescript@7.0.2)
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -218,18 +218,9 @@ importers:
       remark-gfm:
         specifier: 4.0.1
         version: 4.0.1(supports-color@10.2.2)
-      remark-mdx:
-        specifier: 3.1.1
-        version: 3.1.1(supports-color@10.2.2)
-      remark-parse:
-        specifier: 11.0.0
-        version: 11.0.0(supports-color@10.2.2)
       remark-rehype:
         specifier: 11.1.2
         version: 11.1.2
-      unified:
-        specifier: 11.0.5
-        version: 11.0.5
       void:
         specifier: 1.13.1
         version: 1.13.1(@types/node@26.6.5)(@voidzero-dev/vite-plus-core@1.5.1(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(arktype@3.0.4)(kysely@0.29.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(valibot@1.6.0(typescript@7.0.2))(vitest@5.1.0)(workerd@1.20261127.1)(zod@4.6.7)
@@ -1295,6 +1286,14 @@ packages:
       typescript:
         optional: true
 
+  '@lexical/internal@0.54.0':
+    resolution: {integrity: sha512-Ff8khGK84sTcuFaRLB4A08sXFg26abucxHYK8ZBX4Biu3KqsqZrQ3K5LvAtRu1gTyeBTmXMcw9CwZ9bMoRRSNQ==}
+    peerDependencies:
+      typescript: '>=5.2'
+    peerDependenciesMeta:
+      typescript:
+        optional: true
+
   '@lexical/link@0.48.0':
     resolution: {integrity: sha512-E0UDmNLUXs/yMCnnE7hbFO0CvhWghmqa+qqPksFfzLkpMHdPpdS1yg59YEbYoNHLi/DXIu4cFRvpHIEuooxwNg==}
     peerDependencies:
@@ -1473,16 +1472,20 @@ packages:
       react: '>= 18 || >= 19'
       react-dom: '>= 18 || >= 19'
 
-  '@morinoparty/hagaki@0.4.0':
-    resolution: {integrity: sha512-XMTG052hODokoqMIX8PutRkHvG+GFm7si2DyHpTk1rIV2ez2mXpi4UG6WfzSWob72T1JOYlNKE3a+ntPua4ghQ==}
+  '@morinoparty/hagaki@0.5.0':
+    resolution: {integrity: sha512-un8tQ1ixjpAsMbyQvAfWGA8HJIB/RsxZcUzi2ckXT1bvb60xWSysemopVKztzxi9BzTfuuneLPPrBP7V5raUCw==}
     engines: {node: '>=26.12.0'}
     hasBin: true
     peerDependencies:
       '@mdxeditor/editor': ^4
       '@mdxeditor/gurx': ^1.2.4
-      lexical: ^0.48.0
+      lexical: ^0.54.0
       react: '>=18'
       react-dom: '>=18'
+      rehype-react: ^8.0.0
+      remark-directive: ^4.0.0
+      remark-gfm: ^4.0.1
+      remark-rehype: ^11.1.2
     peerDependenciesMeta:
       '@mdxeditor/editor':
         optional: true
@@ -1493,6 +1496,14 @@ packages:
       react:
         optional: true
       react-dom:
+        optional: true
+      rehype-react:
+        optional: true
+      remark-directive:
+        optional: true
+      remark-gfm:
+        optional: true
+      remark-rehype:
         optional: true
 
   '@napi-rs/keyring-darwin-arm64@2.1.2':
@@ -3510,6 +3521,10 @@ packages:
     resolution: {integrity: sha512-6EuL879VkRA+1Cz578mKMiKvjPNEuk6+r1JaFzoSWejZmtf7xWbIyw1e3KkxlkzTIt9Taw6JBhEppG7utc1P+w==}
     hasBin: true
 
+  js-yaml@3.15.3:
+    resolution: {integrity: sha512-QsPdBRWuIiRWy9ig+QjZEKaDTc89F1q8fvfiT2ZKPEm0iZbIxsL3zeivFQY0qyGNIartbFz2UEm8RGgMU5mVBQ==}
+    hasBin: true
+
   js-yaml@4.3.2:
     resolution: {integrity: sha512-SFNOvSJ+Dgf/9An904Yx+CgSlIPCkIpao4qo51lpee25TIRejdH3rhR4EZMGoNx3/TP3O+wzWuiTFl4sqbltzA==}
     hasBin: true
@@ -3534,6 +3549,14 @@ packages:
 
   lexical@0.48.0:
     resolution: {integrity: sha512-KK4Tyr/cPsleoZ7XvhGRiRmcrZidSmoFUdIXK9nPubIifoC+80Dc5THyc4xtGKtsW24S1TsHzk5gmfBU+TxmEg==}
+    peerDependencies:
+      typescript: '>=5.2'
+    peerDependenciesMeta:
+      typescript:
+        optional: true
+
+  lexical@0.54.0:
+    resolution: {integrity: sha512-yXOpv6g/XXxM1OPZHm0mdY3HQTmbDnrCZqvpGIaoACkVTt+jOK1dCMUxIHZFnHLDX1x2oUxzOHdT/wv4mzz5LQ==}
     peerDependencies:
       typescript: '>=5.2'
     peerDependenciesMeta:
@@ -5473,6 +5496,10 @@ snapshots:
     optionalDependencies:
       typescript: 7.0.2
 
+  '@lexical/internal@0.54.0(typescript@7.0.2)':
+    optionalDependencies:
+      typescript: 7.0.2
+
   '@lexical/link@0.48.0(typescript@7.0.2)':
     dependencies:
       '@lexical/extension': 0.48.0(typescript@7.0.2)
@@ -5783,12 +5810,12 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@morinoparty/hagaki@0.4.0(@mdxeditor/editor@4.3.4(@codemirror/language@6.13.1)(@lezer/highlight@1.2.5)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(yjs@13.6.33))(@mdxeditor/gurx@1.2.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(lexical@0.48.0(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)':
+  '@morinoparty/hagaki@0.5.0(@mdxeditor/editor@4.3.4(@codemirror/language@6.13.1)(@lezer/highlight@1.2.5)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(yjs@13.6.33))(@mdxeditor/gurx@1.2.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(lexical@0.54.0(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rehype-react@8.0.0(supports-color@10.2.2))(remark-directive@4.0.0(supports-color@10.2.2))(remark-gfm@4.0.1(supports-color@10.2.2))(remark-rehype@11.1.2)(supports-color@10.2.2)':
     dependencies:
       '@jsquash/avif': 2.1.1
       blurhash: 2.0.5
-      gray-matter: 4.0.3
       hono: 4.13.24
+      js-yaml: 3.15.3
       octokit: 5.0.5
       remark-mdx: 3.1.1(supports-color@10.2.2)
       remark-parse: 11.0.0(supports-color@10.2.2)
@@ -5797,9 +5824,13 @@ snapshots:
     optionalDependencies:
       '@mdxeditor/editor': 4.3.4(@codemirror/language@6.13.1)(@lezer/highlight@1.2.5)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(yjs@13.6.33)
       '@mdxeditor/gurx': 1.2.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      lexical: 0.48.0(typescript@7.0.2)
+      lexical: 0.54.0(typescript@7.0.2)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
+      rehype-react: 8.0.0(supports-color@10.2.2)
+      remark-directive: 4.0.0(supports-color@10.2.2)
+      remark-gfm: 4.0.1(supports-color@10.2.2)
+      remark-rehype: 11.1.2
     transitivePeerDependencies:
       - supports-color
 
@@ -7403,6 +7434,11 @@ snapshots:
       argparse: 1.0.10
       esprima: 4.0.1
 
+  js-yaml@3.15.3:
+    dependencies:
+      argparse: 1.0.10
+      esprima: 4.0.1
+
   js-yaml@4.3.2:
     dependencies:
       argparse: 2.0.1
@@ -7420,6 +7456,12 @@ snapshots:
   lexical@0.48.0(typescript@7.0.2):
     dependencies:
       '@lexical/internal': 0.48.0(typescript@7.0.2)
+    optionalDependencies:
+      typescript: 7.0.2
+
+  lexical@0.54.0(typescript@7.0.2):
+    dependencies:
+      '@lexical/internal': 0.54.0(typescript@7.0.2)
     optionalDependencies:
       typescript: 7.0.2
 

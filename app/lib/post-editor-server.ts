@@ -1,16 +1,15 @@
 import { env } from "cloudflare:workers";
-import type { WikiPostDetail } from "@morinoparty/hagaki";
+import { decodeImages, type EncodedImage, type PostDetail } from "@morinoparty/hagaki";
 import { committerFromBetterAuth } from "@morinoparty/hagaki/auth/better-auth";
+import { ImageValidationError } from "@morinoparty/hagaki/image";
 import { HTTPException } from "hono/http-exception";
 import type { AuthSession } from "./auth";
-import { loadAuthorDrafts } from "./drafts";
 import { getHagakiClient } from "./hagaki";
-import type { EncodedImage } from "./post-editor-images";
-import { isValidUuid, validateCommitInput } from "./post-validation";
+import { validateCommitInput } from "./post-validation";
 import { generateRandomSlug } from "./random-slug";
 
 export interface CommitPostInput {
-	post: WikiPostDetail;
+	post: PostDetail;
 	/** Images referenced by the body that are not committed yet (base64 AVIF). */
 	images: EncodedImage[];
 	/** Repo paths of images that should be removed in this commit. */
@@ -31,55 +30,41 @@ interface GetEditorPostInput {
 /** Editor page data. Callers must run `requireAuthorPage` first. */
 export async function getEditorPost(data: GetEditorPostInput) {
 	const client = getHagakiClient();
-	const cdnPost = data.slug ? await client.posts.getBySlug(data.slug).catch(() => null) : null;
-	// A non-uuid `?uuid=` must not leak into repo paths — ignore it.
-	const knownUuid = data.knownUuid && isValidUuid(data.knownUuid) ? data.knownUuid : cdnPost?.uuid;
-	// Read from the repo, not the CDN: a just-saved post is not deployed yet.
-	// A failed read must not become a blank editor that can overwrite the post.
-	const existing = knownUuid
-		? ((await client.posts.getFromRepo(knownUuid).catch(() => null)) ??
-			(cdnPost?.uuid === knownUuid
-				? cdnPost
-				: await client.posts.getByUuid(knownUuid).catch(() => null)))
-		: null;
-	if (knownUuid && !existing) throw new HTTPException(503, { message: "could not load post" });
-	const uuid = knownUuid ?? crypto.randomUUID();
+	const { post, isNew } = await client.posts.getForEdit({
+		slug: data.slug || undefined,
+		uuid: data.knownUuid,
+	});
+	// 既存記事を開こうとしてリポジトリ読み込みに失敗した場合は空エディタで上書きしない。
+	if ((data.slug || data.knownUuid) && isNew) {
+		throw new HTTPException(503, { message: "could not load post" });
+	}
 
-	let slug = data.slug;
-	if (!existing && !slug) {
+	if (isNew) {
+		post.draft = true;
 		let cdnLoaded = true;
 		const published = await client.posts.list().catch(() => {
 			cdnLoaded = false;
 			return [];
 		});
-		const drafts = await loadAuthorDrafts(client, new Set(published.map((p) => p.uuid)), cdnLoaded);
+		const publishedUuids = new Set(published.map((p) => p.uuid));
+		const drafts = await client.posts
+			.listDrafts({ publishedUuids, cdnLoaded, limit: 20 })
+			.catch(() => []);
 		const taken = new Set([...published.map((p) => p.slug), ...drafts.map((d) => d.slug)]);
-		do {
-			slug = generateRandomSlug();
-		} while (taken.has(slug));
+		let slug = post.slug;
+		if (!slug) {
+			do {
+				slug = generateRandomSlug();
+			} while (taken.has(slug));
+			post.slug = slug;
+		}
 	}
-
-	const post: WikiPostDetail = existing
-		? { ...existing, created: existing.created ?? cdnPost?.created ?? null }
-		: {
-				title: "",
-				slug,
-				uuid,
-				description: "",
-				category: "",
-				thumbnail: null,
-				// Derived by the content pipeline (git history) — never authored.
-				created: null,
-				updated: null,
-				draft: true,
-				body: "",
-			};
 
 	return {
 		post,
-		isNew: !existing,
+		isNew,
 		cdnBaseUrl: env.HAGAKI_CDN_BASE_URL,
-		contentPath: env.HAGAKI_GITHUB_CONTENT_PATH,
+		imagePaths: client.posts.imagePaths(post.uuid),
 	};
 }
 
@@ -90,19 +75,17 @@ export async function getEditorPost(data: GetEditorPostInput) {
 export async function commitPost(session: AuthSession, rawData: CommitPostInput) {
 	let validated: ReturnType<typeof validateCommitInput>;
 	try {
-		validated = validateCommitInput(rawData, env.HAGAKI_GITHUB_CONTENT_PATH);
+		validated = validateCommitInput(rawData);
 	} catch (e) {
 		throw new HTTPException(400, { message: e instanceof Error ? e.message : String(e) });
 	}
 
-	const { post, files, deletePaths } = validated;
-	const { uuid, slug } = post;
-	const client = getHagakiClient();
-
-	// サーバー側でも既存公開記事とのスラッグ衝突を検証する。
-	const existingBySlug = await client.posts.getBySlug(slug).catch(() => null);
-	if (existingBySlug && existingBySlug.uuid !== uuid) {
-		throw new HTTPException(409, { message: "slug is already taken" });
+	const { post, images, deletePaths } = validated;
+	let decoded: ReturnType<typeof decodeImages>;
+	try {
+		decoded = decodeImages(images);
+	} catch (e) {
+		throw new HTTPException(400, { message: e instanceof Error ? e.message : String(e) });
 	}
 
 	// The committer id must be stable across logins: the GitHub login.
@@ -111,12 +94,25 @@ export async function commitPost(session: AuthSession, rawData: CommitPostInput)
 		{ user: { ...session.user, id: login } },
 		{ defaultEmail: `${login}@users.noreply.github.com` },
 	);
-	return client.posts.save(post, {
-		files,
-		deletePaths,
-		committer,
-		commitMessage: commitMessage(slug, files.length, deletePaths.length, post.draft),
-	});
+
+	try {
+		return await getHagakiClient().posts.save(post, {
+			images: decoded,
+			deletePaths,
+			checkSlug: true,
+			committer,
+			commitMessage: commitMessage(post.slug, decoded.length, deletePaths.length, post.draft),
+		});
+	} catch (e) {
+		if (e instanceof ImageValidationError) {
+			throw new HTTPException(400, { message: e.message });
+		}
+		if (e instanceof Error && e.message.startsWith("savePost:")) {
+			const status = e.message.includes("already used") ? 409 : 400;
+			throw new HTTPException(status, { message: e.message });
+		}
+		throw e;
+	}
 }
 
 function commitMessage(slug: string, added: number, removed: number, draft?: boolean): string {

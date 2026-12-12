@@ -266,18 +266,13 @@
 	box-shadow: none;
 }
 .mdxeditor-root-contenteditable .article {
-	position: relative;
 	padding: 0;
 	color: var(--color-ink);
 	caret-color: var(--color-focus);
 }
-.mdxeditor-root-contenteditable .article:has(> p:only-child > br:only-child)::before {
-	content: "本文を書く…";
-	position: absolute;
-	top: 0;
-	left: 0;
+.page .mdxeditor-root-contenteditable [class*="_placeholder_"] {
+	padding: 0;
 	color: var(--color-faint);
-	pointer-events: none;
 }
 .mdxeditor-popup-container [role="dialog"],
 .mdxeditor-popup-container [data-radix-popper-content-wrapper] > * {
