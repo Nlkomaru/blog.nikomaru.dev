@@ -10,13 +10,12 @@ export default function PostsPage({ drafts, posts }: Props) {
 	return (
 		<ul className="flex flex-col gap-7">
 			{drafts.map((draft) => (
-				<li
-					key={draft.uuid}
-					className="grid gap-1 sm:grid-cols-[7rem_1fr] sm:items-baseline sm:gap-6"
-				>
-					<span className="inline-block w-fit rounded-full bg-wash px-2.5 py-0.5 text-xs leading-normal font-medium text-sub">
-						下書き
-					</span>
+				<li key={draft.uuid} className="grid gap-1 sm:grid-cols-[7rem_1fr] sm:items-start sm:gap-6">
+					<div className="flex items-center sm:h-[1.55rem]">
+						<span className="inline-flex items-center rounded-full bg-wash px-2.5 py-1 text-xs leading-none font-medium text-sub">
+							下書き
+						</span>
+					</div>
 					<div>
 						<Link
 							href={routeUrl("/posts/[slug]/edit", {
@@ -31,13 +30,12 @@ export default function PostsPage({ drafts, posts }: Props) {
 				</li>
 			))}
 			{posts.map((post) => (
-				<li
-					key={post.slug}
-					className="grid gap-1 sm:grid-cols-[7rem_1fr] sm:items-baseline sm:gap-6"
-				>
-					<time className="text-sm text-sub tabular-nums">
-						{post.created && formatDate(post.created)}
-					</time>
+				<li key={post.slug} className="grid gap-1 sm:grid-cols-[7rem_1fr] sm:items-start sm:gap-6">
+					<div className="flex items-center sm:h-[1.55rem]">
+						<time className="text-sm leading-none text-sub tabular-nums">
+							{post.created && formatDate(post.created)}
+						</time>
+					</div>
 					<div>
 						<Link
 							href={routeUrl("/posts/[slug]", { params: { slug: post.slug } })}

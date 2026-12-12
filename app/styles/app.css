@@ -74,7 +74,7 @@
 		}
 	}
 	.title-link {
-		@apply -mx-2.5 -my-1 inline-block rounded-lg px-2.5 py-1;
+		@apply -mx-2.5 -my-1 block w-fit rounded-lg px-2.5 py-1;
 		&:hover {
 			@apply text-sub;
 		}
