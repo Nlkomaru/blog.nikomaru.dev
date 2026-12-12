@@ -1,6 +1,10 @@
-import { resolveCdnUrl, type WikiPostDetail } from "@morinoparty/hagaki";
+import { type PostDetail, resolveCdnUrl } from "@morinoparty/hagaki";
 import type { MDXEditorMethods } from "@morinoparty/hagaki/editor";
-import { diffRemovedImagePaths, imageComponentMarkdown } from "@morinoparty/hagaki/markdown";
+import {
+	diffRemovedImagePaths,
+	imageComponentMarkdown,
+	type ImagePathConfig,
+} from "@morinoparty/hagaki/markdown";
 import {
 	getPending,
 	hasActive,
@@ -14,7 +18,6 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 import { FetchError, fetch } from "void/client";
 import { routeUrl } from "void/routes";
 import { formatDate } from "../lib/format-date";
-import { editorImageUrl, imagePathsFor } from "../lib/image-paths";
 import { collectNewImages, handleInsertImage } from "../lib/post-editor-images";
 
 // MDXEditor は client-only なので lazy import で切り出す。
@@ -24,18 +27,18 @@ const Editor = lazy(() => import("./editor").then((m) => ({ default: m.Editor })
 let pendingSaveNotice: { uuid: string; message: string } | null = null;
 
 interface PostEditorProps {
-	post: WikiPostDetail;
+	post: PostDetail;
 	/** Whether the post has not been saved to the repository yet. */
 	isNew: boolean;
 	cdnBaseUrl: string;
-	contentPath: string;
+	imagePaths: ImagePathConfig;
 }
 
-export function PostEditor({ post: initial, isNew, cdnBaseUrl, contentPath }: PostEditorProps) {
+export function PostEditor({ post: initial, isNew, cdnBaseUrl, imagePaths }: PostEditorProps) {
 	const router = useRouter();
 	const editorRef = useRef<MDXEditorMethods | null>(null);
 	const fileInputRef = useRef<HTMLInputElement | null>(null);
-	const [post, setPost] = useState<WikiPostDetail>(initial);
+	const [post, setPost] = useState<PostDetail>(initial);
 	// The body as it lives on GitHub; diffed at save time to delete removed images.
 	const [committedBody, setCommittedBody] = useState(initial.body);
 	const [savedDraft, setSavedDraft] = useState(Boolean(initial.draft));
@@ -52,7 +55,7 @@ export function PostEditor({ post: initial, isNew, cdnBaseUrl, contentPath }: Po
 	const [saving, setSaving] = useState(false);
 	const [imagesEncoding, setImagesEncoding] = useState(false);
 	const [imagesFailed, setImagesFailed] = useState(false);
-	const updatePost = (patch: Partial<WikiPostDetail>) =>
+	const updatePost = (patch: Partial<PostDetail>) =>
 		setPost((current) => ({ ...current, ...patch }));
 
 	const isDraft = Boolean(post.draft);
@@ -103,11 +106,7 @@ export function PostEditor({ post: initial, isNew, cdnBaseUrl, contentPath }: Po
 		try {
 			const { uuid, body } = post;
 			const images = await collectNewImages(body, committedBody);
-			const deletePaths = diffRemovedImagePaths(
-				committedBody,
-				body,
-				imagePathsFor(uuid, contentPath),
-			);
+			const deletePaths = diffRemovedImagePaths(committedBody, body, imagePaths);
 			const { commitSha } = await fetch("/api/posts/commit", {
 				method: "POST",
 				body: { post: { ...post, slug }, images, deletePaths },
@@ -181,9 +180,15 @@ export function PostEditor({ post: initial, isNew, cdnBaseUrl, contentPath }: Po
 							sweepOrphanedErrors(body);
 							updatePost({ body });
 						}}
-						onInsertImageFile={insertImageFile}
+						onInsertImage={handleInsertImage}
+						onError={(e) =>
+							setStatus({ error: true, message: e instanceof Error ? e.message : String(e) })
+						}
 						// 未コミットの画像はメモリ上の object URL、コミット済みは下書きでも読める認証付き API。
-						imagePreviewUrlFor={(id) => getPending(id)?.previewUrl ?? editorImageUrl(id, post.uuid)}
+						imagePreviewUrlFor={(id) =>
+							getPending(id)?.previewUrl ??
+							`/api/posts/image?uuid=${encodeURIComponent(post.uuid)}&id=${encodeURIComponent(id)}`
+						}
 						onImagePreview={async (src) => resolveCdnUrl(src, cdnBaseUrl)}
 					/>
 				</Suspense>

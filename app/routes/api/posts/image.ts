@@ -1,10 +1,8 @@
-import { env } from "cloudflare:workers";
+import { isUuid } from "@morinoparty/hagaki";
 import { HTTPException } from "hono/http-exception";
 import { defineHandler } from "void";
 import { requireAuthor } from "../../../lib/auth";
 import { getHagakiClient } from "../../../lib/hagaki";
-import { imagePathsFor } from "../../../lib/image-paths";
-import { isValidUuid } from "../../../lib/post-validation";
 
 /**
  * 執筆者向けのコミット済み画像プロキシ。
@@ -14,11 +12,12 @@ export const GET = defineHandler(async (c) => {
 	requireAuthor(c);
 	const uuid = c.req.query("uuid");
 	const id = c.req.query("id");
-	if (!isValidUuid(uuid) || !isValidUuid(id)) {
+	if (!isUuid(uuid) || !isUuid(id)) {
 		throw new HTTPException(400, { message: "invalid image query" });
 	}
-	const path = `${imagePathsFor(uuid, env.HAGAKI_GITHUB_CONTENT_PATH).repoDir}${id}.avif`;
-	const bytes = await getHagakiClient().files.getBinary(path);
+	const client = getHagakiClient();
+	const path = `${client.posts.imagePaths(uuid).repoDir}${id}.avif`;
+	const bytes = await client.files.getBinary(path);
 	if (!bytes) {
 		throw new HTTPException(404, { message: "image not found" });
 	}
