@@ -5,7 +5,14 @@ declare module "void" {
 	interface CloudContextVariables {
 		// Not `session`: void reserves that name for its own auth.
 		authSession: AuthSession | null;
-		shared: { session: { name: string; isAuthor: boolean } | null };
+		shared: {
+			session: {
+				name: string;
+				image: string | null;
+				githubUsername: string | null;
+				isAuthor: boolean;
+			} | null;
+		};
 	}
 }
 
@@ -28,7 +35,12 @@ export default defineMiddleware(async (c, next) => {
 	c.set("authSession", session);
 	c.set("shared", {
 		session: session?.user
-			? { name: session.user.name, isAuthor: isAllowedAuthor(session.user) }
+			? {
+					name: session.user.name,
+					image: session.user.image ?? null,
+					githubUsername: session.user.githubUsername ?? null,
+					isAuthor: isAllowedAuthor(session.user),
+				}
 			: null,
 	});
 	await next();

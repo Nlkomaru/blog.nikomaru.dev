@@ -8,11 +8,16 @@
 	--color-sub: #646d78;
 	--color-faint: #b4bac1;
 	--color-wash: #f2f4f6;
-	--color-focus: #3b82f6;
+	--color-focus: #38587a;
 	--color-taken: #c2410c;
 }
 
 @layer base {
+	:root {
+		--focus-gap: var(--color-paper);
+		--focus-halo: rgb(56 88 122 / 0.14);
+		--focus-wash: rgb(56 88 122 / 0.07);
+	}
 	html {
 		background: var(--color-paper);
 		color: var(--color-ink);
@@ -22,18 +27,27 @@
 		-webkit-text-size-adjust: 100%;
 	}
 	::selection {
-		background: rgb(59 130 246 / 0.18);
+		background: rgb(56 88 122 / 0.16);
+	}
+	:focus:not(:focus-visible) {
+		outline: none;
 	}
 	:focus-visible {
-		outline: 2px solid var(--color-focus);
+		outline: 1.5px solid var(--color-focus);
 		outline-offset: 2px;
+		box-shadow:
+			0 0 0 2px var(--focus-gap),
+			0 0 0 5.5px var(--focus-halo);
 	}
 	a,
-	button {
+	button,
+	textarea,
+	input {
 		transition:
-			color 150ms,
-			background-color 150ms,
-			opacity 150ms;
+			color 150ms ease,
+			background-color 150ms ease,
+			opacity 150ms ease,
+			box-shadow 150ms ease;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		*,
@@ -53,17 +67,56 @@
 		font-family: var(--font-display);
 		font-weight: 700;
 	}
-	.title-link:hover {
-		@apply text-sub;
+	.site-title {
+		@apply -mx-2.5 -my-1 inline-flex items-center rounded-lg px-2.5 py-1 font-bold text-ink no-underline hover:text-sub;
+		&:focus-visible {
+			@apply bg-wash;
+		}
+	}
+	.title-link {
+		@apply -mx-2.5 -my-1 inline-block rounded-lg px-2.5 py-1;
+		&:hover {
+			@apply text-sub;
+		}
+		&:focus-visible {
+			@apply bg-wash;
+		}
 	}
 	.nav-link {
-		@apply text-sub hover:text-ink;
+		@apply -mx-2 -my-1 inline-flex items-center rounded-lg px-2 py-1 text-sub hover:text-ink;
+		&:focus-visible {
+			@apply bg-wash text-ink;
+		}
+	}
+	.user-link {
+		@apply -my-1 -mr-2.5 -ml-1 inline-flex items-center gap-2 rounded-full py-1 pr-2.5 pl-1 text-sub hover:text-ink;
+		&:focus-visible {
+			@apply bg-wash text-ink;
+		}
 	}
 	.btn {
-		@apply rounded-full bg-ink px-6 py-2 text-sm font-bold text-paper hover:bg-sub disabled:pointer-events-none disabled:opacity-40;
+		@apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-ink px-6 py-2 text-sm font-bold text-paper hover:bg-sub disabled:pointer-events-none disabled:opacity-40;
+		&:focus-visible {
+			outline-offset: 2.5px;
+			box-shadow:
+				0 0 0 2.5px var(--focus-gap),
+				0 0 0 6px var(--focus-halo);
+		}
 	}
 	.bare-input {
 		@apply w-full resize-none bg-transparent placeholder:text-faint;
+		&:focus-visible {
+			outline: none;
+			box-shadow:
+				-8px 0 0 0 var(--color-paper),
+				-10px 0 0 0 var(--color-focus);
+		}
+		@media (forced-colors: active) {
+			&:focus-visible {
+				outline: 2px solid Highlight;
+				outline-offset: 4px;
+			}
+		}
 	}
 
 	/* Article body (post page and editor). Preflight resets these elements. */
@@ -104,10 +157,20 @@
 			margin-top: 0.3em;
 		}
 		& a {
-			@apply underline decoration-faint underline-offset-[3px] hover:decoration-ink;
+			@apply rounded-[4px] underline decoration-faint underline-offset-[3px] hover:decoration-ink;
+			-webkit-box-decoration-break: clone;
+			box-decoration-break: clone;
+			&:focus-visible {
+				background-color: var(--focus-wash);
+				text-decoration-color: var(--color-focus);
+				outline: 1.5px solid var(--color-focus);
+				outline-offset: 1px;
+				box-shadow: 0 0 0 3px var(--focus-halo);
+			}
 		}
 		& blockquote {
 			@apply rounded-xl bg-wash px-5 py-4 text-sub;
+			--focus-gap: var(--color-wash);
 			& > :first-child {
 				margin-top: 0;
 			}
@@ -142,11 +205,13 @@
 			}
 			& tr:nth-child(even) {
 				@apply bg-wash;
+				--focus-gap: var(--color-wash);
 			}
 		}
 	}
 	.admonition {
 		@apply my-[1.6em] rounded-xl bg-wash px-5 py-4;
+		--focus-gap: var(--color-wash);
 		& > :nth-child(2) {
 			margin-top: 0;
 		}
@@ -168,14 +233,35 @@
 .page .mdxeditor {
 	--baseBg: var(--color-wash);
 	--font-body: var(--font-sans);
+	--accentSolid: var(--color-focus);
+	--accentLine: var(--color-focus);
 	font-family: var(--font-sans);
 }
 .page .mdxeditor-toolbar {
+	--focus-gap: var(--color-wash);
 	border-radius: 12px;
 	top: 0;
 	/* Wrap instead of scrolling: mobile hides the scrollbar, so clipped buttons vanish. */
 	flex-wrap: wrap;
 	overflow-x: visible;
+	transition: box-shadow 150ms ease;
+}
+.page .mdxeditor:focus-within .mdxeditor-toolbar {
+	box-shadow: inset 0 0 0 1px rgb(56 88 122 / 0.24);
+}
+.page .mdxeditor-toolbar :is(button, [role="combobox"], [role="button"]) {
+	border-radius: 6px;
+}
+.page .mdxeditor-toolbar :is(button, [role="combobox"], [role="button"]):focus-visible {
+	outline: 1.5px solid var(--color-focus);
+	outline-offset: 1px;
+	box-shadow:
+		0 0 0 1px var(--color-wash),
+		0 0 0 4px var(--focus-halo);
+}
+.page .mdxeditor-root-contenteditable [contenteditable="true"]:focus-visible {
+	outline: none;
+	box-shadow: none;
 }
 .mdxeditor-root-contenteditable .article {
 	padding: 1.5rem 0 0;
