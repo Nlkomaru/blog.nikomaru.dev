@@ -1,5 +1,11 @@
 import { describe, expect, test } from "vite-plus/test";
-import { formatDate, isDateOnly, postDateSortKey, resolvePostDate } from "./format-date";
+import {
+	formatDate,
+	isDateOnly,
+	postDateSortKey,
+	resolvePostDate,
+	toJstDateOnly,
+} from "./format-date";
 
 describe("isDateOnly", () => {
 	test("accepts valid calendar dates and rejects invalid ones", () => {
@@ -45,5 +51,11 @@ describe("resolvePostDate & postDateSortKey", () => {
 		const dates = ["2026-12-05T14:30:00.000Z", "2026-12-07", "2026-12-06"];
 		const sorted = [...dates].sort((a, b) => postDateSortKey(b).localeCompare(postDateSortKey(a)));
 		expect(sorted).toEqual(["2026-12-07", "2026-12-06", "2026-12-05T14:30:00.000Z"]);
+	});
+
+	test("converts Date and ISO timestamps to JST YYYY-MM-DD", () => {
+		expect(toJstDateOnly("2026-12-05T16:30:00.000Z")).toBe("2026-12-06");
+		expect(toJstDateOnly(new Date("2026-12-05T14:59:59.000Z"))).toBe("2026-12-05");
+		expect(toJstDateOnly("2026-12-01")).toBe("2026-12-01");
 	});
 });

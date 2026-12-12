@@ -7,6 +7,13 @@ const jstDateFormatter = new Intl.DateTimeFormat("ja-JP", {
 	day: "numeric",
 });
 
+const jstDateOnlyFormatter = new Intl.DateTimeFormat("en-CA", {
+	timeZone: "Asia/Tokyo",
+	year: "numeric",
+	month: "2-digit",
+	day: "2-digit",
+});
+
 /**
  * 値が実在する `YYYY-MM-DD` 形式の日付文字列であるかを検証する。
  */
@@ -63,4 +70,15 @@ export function postDateSortKey(isoOrDate: string | null): string {
 	}
 	const date = new Date(isoOrDate);
 	return Number.isNaN(date.getTime()) ? "" : date.toISOString();
+}
+
+/**
+ * Date または ISO 8601 文字列を日本時間（Asia/Tokyo）の `YYYY-MM-DD` 文字列へ変換する。
+ */
+export function toJstDateOnly(input: Date | string): string {
+	if (typeof input === "string" && isDateOnly(input)) return input;
+	const date = input instanceof Date ? input : new Date(input);
+	return Number.isNaN(date.getTime())
+		? jstDateOnlyFormatter.format(new Date())
+		: jstDateOnlyFormatter.format(date);
 }
