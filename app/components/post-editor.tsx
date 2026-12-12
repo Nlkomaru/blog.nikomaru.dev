@@ -17,8 +17,9 @@ import { useRouter } from "@void/react";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { FetchError, fetch } from "void/client";
 import { routeUrl } from "void/routes";
-import { formatDate } from "../lib/format-date";
+import { isDateOnly, toJstDateOnly } from "../lib/format-date";
 import { collectNewImages, handleInsertImage } from "../lib/post-editor-images";
+import { DatePicker } from "./date-picker";
 
 // MDXEditor は client-only なので lazy import で切り出す。
 const Editor = lazy(() => import("./editor").then((m) => ({ default: m.Editor })));
@@ -61,16 +62,16 @@ export function PostEditor({ post: initial, isNew, cdnBaseUrl, imagePaths }: Pos
 	const isDraft = Boolean(post.draft);
 	const setDraft = (draft: boolean) => updatePost({ draft: draft ? true : undefined });
 	const slug = post.slug;
-	const dateOverride = typeof post.option?.date === "string" ? post.option.date : "";
+	const [today] = useState(() => toJstDateOnly(new Date()));
+	const displayDate =
+		typeof post.option?.date === "string" && isDateOnly(post.option.date)
+			? post.option.date
+			: post.created
+				? toJstDateOnly(post.created)
+				: today;
 
 	function setDateOverride(value: string) {
-		const nextOption = { ...post.option };
-		if (value) {
-			nextOption.date = value;
-		} else {
-			delete nextOption.date;
-		}
-		updatePost({ option: Object.keys(nextOption).length > 0 ? nextOption : undefined });
+		updatePost({ option: { ...post.option, date: value } });
 	}
 
 	useEffect(() => {
@@ -148,26 +149,8 @@ export function PostEditor({ post: initial, isNew, cdnBaseUrl, imagePaths }: Pos
 				onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
 				onChange={(e) => updatePost({ title: e.target.value.replace(/\s*\n\s*/g, " ") })}
 			/>
-			<div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-sub">
-				<label className="inline-flex items-center gap-2">
-					<span className="text-sub">日付</span>
-					<input
-						type="date"
-						aria-label="書いた日付"
-						value={dateOverride}
-						onChange={(e) => setDateOverride(e.target.value)}
-						className="date-input"
-					/>
-				</label>
-				{dateOverride ? (
-					<button type="button" className="nav-link text-xs" onClick={() => setDateOverride("")}>
-						自動に戻す
-					</button>
-				) : (
-					<span className="text-xs text-faint">
-						{post.created ? `自動 (${formatDate(post.created)})` : "未設定なら保存日"}
-					</span>
-				)}
+			<div className="mt-3">
+				<DatePicker value={displayDate} today={today} onChange={setDateOverride} />
 			</div>
 			<div className="mt-8">
 				<Suspense fallback={<p className="text-sub">エディタを読み込んでいます</p>}>
