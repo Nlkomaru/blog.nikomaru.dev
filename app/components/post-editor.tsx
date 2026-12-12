@@ -252,7 +252,7 @@ export function PostEditor({
 						</div>
 						<button
 							type="button"
-							className="btn"
+							className="btn w-32 px-4 whitespace-nowrap"
 							disabled={saving || imagesEncoding || imagesFailed || !slug || slugTaken}
 							onClick={onSave}
 						>
