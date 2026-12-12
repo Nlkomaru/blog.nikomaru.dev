@@ -30,7 +30,7 @@ export default defineConfig({
 	inference: { build: "vp build" },
 	routing: { typedRoutes: true },
 	head: {
-		title: "blog.nikomaru.dev",
+		title: "にこまるのぶろぐ",
 		htmlAttrs: { lang: "ja" },
 		meta: [
 			{ charset: "utf-8" },

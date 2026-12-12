@@ -5,7 +5,7 @@ import { forwardCookies, getAuth } from "../../lib/auth";
 
 export const loader = defineHandler(() => ({}));
 
-export const head = defineHead(() => ({ title: "サインイン - blog.nikomaru.dev" }));
+export const head = defineHead(() => ({ title: "サインイン - にこまるのぶろぐ" }));
 
 // Page actions reject cross-origin POSTs on their own.
 export const actions = {

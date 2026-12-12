@@ -12,7 +12,7 @@ export default function PostPage(post: Props) {
 				<h1 className="post-title text-[1.75rem] leading-[1.4] sm:text-[2rem]">
 					{post.title || post.slug}
 				</h1>
-				<div className="mt-3 flex gap-4 text-sm text-sub">
+				<div className="mt-3 flex items-center gap-4 text-sm text-sub">
 					{post.created && <time className="tabular-nums">{formatDate(post.created)}</time>}
 					{session?.isAuthor && (
 						<Link

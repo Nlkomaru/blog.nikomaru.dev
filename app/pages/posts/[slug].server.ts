@@ -16,6 +16,6 @@ export const loader = defineHandler(async (c) => {
 });
 
 export const head = defineHead<Props>((_c, post) => ({
-	title: `${post.title || post.slug} - blog.nikomaru.dev`,
+	title: `${post.title || post.slug} - にこまるのぶろぐ`,
 	meta: [{ name: "description", content: post.description }],
 }));
