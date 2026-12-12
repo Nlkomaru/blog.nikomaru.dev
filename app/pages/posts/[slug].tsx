@@ -9,7 +9,7 @@ export default function PostPage(post: Props) {
 	return (
 		<article>
 			<header className="mb-12">
-				<h1 className="post-title text-[1.75rem] leading-[1.4] sm:text-[2rem]">
+				<h1 className="post-title text-[1.45rem] leading-[1.45] sm:text-[1.6rem]">
 					{post.title || post.slug}
 				</h1>
 				<div className="mt-3 flex items-center gap-4 text-sm text-sub">

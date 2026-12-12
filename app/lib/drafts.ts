@@ -10,7 +10,6 @@ export interface DraftSummary {
 	uuid: string;
 	title: string;
 	slug: string;
-	description: string;
 }
 
 /**
@@ -62,6 +61,6 @@ export async function loadAuthorDrafts(
 
 	return loaded
 		.filter((post): post is NonNullable<typeof post> => post !== null && Boolean(post.draft))
-		.map(({ uuid, title, slug, description }) => ({ uuid, title, slug, description }))
+		.map(({ uuid, title, slug }) => ({ uuid, title, slug }))
 		.sort((a, b) => (a.title || a.slug).localeCompare(b.title || b.slug, "ja"));
 }

@@ -7,6 +7,7 @@ import { loadAuthorDrafts } from "./drafts";
 import { getHagakiClient } from "./hagaki";
 import type { EncodedImage } from "./post-editor-images";
 import { isValidUuid, validateCommitInput } from "./post-validation";
+import { generateRandomSlug } from "./random-slug";
 
 export interface CommitPostInput {
 	post: WikiPostDetail;
@@ -43,38 +44,40 @@ export async function getEditorPost(data: GetEditorPostInput) {
 		: null;
 	if (knownUuid && !existing) throw new HTTPException(503, { message: "could not load post" });
 	const uuid = knownUuid ?? crypto.randomUUID();
-	const post: WikiPostDetail = existing ?? {
-		title: "",
-		slug: data.slug,
-		uuid,
-		description: "",
-		category: "",
-		thumbnail: null,
-		// Derived by the content pipeline (git history) — never authored.
-		created: null,
-		updated: null,
-		draft: true,
-		body: "",
-	};
 
-	// New posts derive their slug from the title; refuse slugs already in use
-	// across both published CDN posts and unpublished drafts.
-	let takenSlugs: string[] = [];
-	if (!existing) {
+	let slug = data.slug;
+	if (!existing && !slug) {
 		let cdnLoaded = true;
 		const published = await client.posts.list().catch(() => {
 			cdnLoaded = false;
 			return [];
 		});
 		const drafts = await loadAuthorDrafts(client, new Set(published.map((p) => p.uuid)), cdnLoaded);
-		takenSlugs = Array.from(
-			new Set([...published.map((p) => p.slug), ...drafts.map((d) => d.slug)]),
-		);
+		const taken = new Set([...published.map((p) => p.slug), ...drafts.map((d) => d.slug)]);
+		do {
+			slug = generateRandomSlug();
+		} while (taken.has(slug));
 	}
+
+	const post: WikiPostDetail = existing
+		? { ...existing, created: existing.created ?? cdnPost?.created ?? null }
+		: {
+				title: "",
+				slug,
+				uuid,
+				description: "",
+				category: "",
+				thumbnail: null,
+				// Derived by the content pipeline (git history) — never authored.
+				created: null,
+				updated: null,
+				draft: true,
+				body: "",
+			};
 
 	return {
 		post,
-		takenSlugs,
+		isNew: !existing,
 		cdnBaseUrl: env.HAGAKI_CDN_BASE_URL,
 		contentPath: env.HAGAKI_GITHUB_CONTENT_PATH,
 	};

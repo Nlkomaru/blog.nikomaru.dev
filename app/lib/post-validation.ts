@@ -1,5 +1,6 @@
 import type { WikiPostDetail } from "@morinoparty/hagaki";
 import { validateAvifUpload } from "@morinoparty/hagaki/image";
+import { isDateOnly } from "./format-date";
 import { DEFAULT_CONTENT_PATH, imagePathsFor } from "./image-paths";
 
 const UUID_REGEX = /^[a-f0-9-]{36}$/i;
@@ -74,6 +75,19 @@ export function validateCommitInput(
 	if (typeof postRecord.title !== "string") throw new Error("title must be a string");
 	if (typeof postRecord.description !== "string") throw new Error("description must be a string");
 	if (typeof postRecord.body !== "string") throw new Error("body must be a string");
+	if (postRecord.option !== undefined) {
+		if (
+			!postRecord.option ||
+			typeof postRecord.option !== "object" ||
+			Array.isArray(postRecord.option)
+		) {
+			throw new Error("option must be an object");
+		}
+		const optionRecord = postRecord.option as Record<string, unknown>;
+		if (optionRecord.date !== undefined && !isDateOnly(optionRecord.date)) {
+			throw new Error("invalid date override");
+		}
+	}
 
 	if (!Array.isArray(input.images)) {
 		throw new Error("images must be an array");

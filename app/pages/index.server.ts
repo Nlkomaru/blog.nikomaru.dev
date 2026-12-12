@@ -1,6 +1,7 @@
 import { defineHandler, type InferProps } from "void";
 import { isAllowedAuthor } from "../lib/auth";
 import { type DraftSummary, loadAuthorDrafts } from "../lib/drafts";
+import { postDateSortKey, resolvePostDate } from "../lib/format-date";
 import { getHagakiClient } from "../lib/hagaki";
 
 export type Props = InferProps<typeof loader>;
@@ -26,13 +27,16 @@ export const loader = defineHandler(async (c) => {
 		c.req.header("cookie") ? "private, no-store" : "public, max-age=60, stale-while-revalidate=300",
 	);
 
+	const posts = published
+		.map((post) => ({
+			title: post.title,
+			slug: post.slug,
+			created: resolvePostDate(post),
+		}))
+		.sort((a, b) => postDateSortKey(b.created).localeCompare(postDateSortKey(a.created)));
+
 	return {
 		drafts,
-		posts: published.map(({ title, slug, description, created }) => ({
-			title,
-			slug,
-			description,
-			created,
-		})),
+		posts,
 	};
 });

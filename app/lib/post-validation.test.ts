@@ -81,4 +81,28 @@ describe("validateCommitInput", () => {
 			),
 		).toThrow(/uuid/i);
 	});
+
+	test("validates optional option.date override", () => {
+		expect(() =>
+			validateCommitInput(
+				validInput({
+					post: { ...(validInput().post as object), option: { date: "2026-12-01" } },
+				}),
+			),
+		).not.toThrow();
+		expect(() =>
+			validateCommitInput(
+				validInput({
+					post: { ...(validInput().post as object), option: { date: "2026-02-31" } },
+				}),
+			),
+		).toThrow(/invalid date override/i);
+		expect(() =>
+			validateCommitInput(
+				validInput({
+					post: { ...(validInput().post as object), option: { date: "not-a-date" } },
+				}),
+			),
+		).toThrow(/invalid date override/i);
+	});
 });

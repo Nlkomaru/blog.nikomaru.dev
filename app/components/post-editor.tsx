@@ -1,4 +1,4 @@
-import { resolveCdnUrl, toUrlSlug, type WikiPostDetail } from "@morinoparty/hagaki";
+import { resolveCdnUrl, type WikiPostDetail } from "@morinoparty/hagaki";
 import type { MDXEditorMethods } from "@morinoparty/hagaki/editor";
 import { diffRemovedImagePaths, imageComponentMarkdown } from "@morinoparty/hagaki/markdown";
 import {
@@ -13,6 +13,7 @@ import { useRouter } from "@void/react";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { FetchError, fetch } from "void/client";
 import { routeUrl } from "void/routes";
+import { formatDate } from "../lib/format-date";
 import { imagePathsFor } from "../lib/image-paths";
 import { collectNewImages, committedImageUrl, handleInsertImage } from "../lib/post-editor-images";
 
@@ -24,18 +25,13 @@ let pendingSaveNotice: { uuid: string; message: string } | null = null;
 
 interface PostEditorProps {
 	post: WikiPostDetail;
-	/** Slugs already in use. Non-empty only for a new post, whose slug comes from its title. */
-	takenSlugs: string[];
+	/** Whether the post has not been saved to the repository yet. */
+	isNew: boolean;
 	cdnBaseUrl: string;
 	contentPath: string;
 }
 
-export function PostEditor({
-	post: initial,
-	takenSlugs,
-	cdnBaseUrl,
-	contentPath,
-}: PostEditorProps) {
+export function PostEditor({ post: initial, isNew, cdnBaseUrl, contentPath }: PostEditorProps) {
 	const router = useRouter();
 	const editorRef = useRef<MDXEditorMethods | null>(null);
 	const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -59,16 +55,20 @@ export function PostEditor({
 	const updatePost = (patch: Partial<WikiPostDetail>) =>
 		setPost((current) => ({ ...current, ...patch }));
 
-	const isNew = !initial.slug;
 	const isDraft = Boolean(post.draft);
 	const setDraft = (draft: boolean) => updatePost({ draft: draft ? true : undefined });
-	const slug = isNew ? toUrlSlug(post.title) : post.slug;
-	const slugTaken = takenSlugs.includes(slug);
-	// Display only: a Japanese title is an unreadable wall of %XX otherwise.
-	let slugLabel = slug;
-	try {
-		slugLabel = decodeURIComponent(slug);
-	} catch {}
+	const slug = post.slug;
+	const dateOverride = typeof post.option?.date === "string" ? post.option.date : "";
+
+	function setDateOverride(value: string) {
+		const nextOption = { ...post.option };
+		if (value) {
+			nextOption.date = value;
+		} else {
+			delete nextOption.date;
+		}
+		updatePost({ option: Object.keys(nextOption).length > 0 ? nextOption : undefined });
+	}
 
 	useEffect(() => {
 		const update = () => {
@@ -144,25 +144,32 @@ export function PostEditor({
 				aria-label="タイトル"
 				placeholder="タイトル"
 				rows={1}
-				className="bare-input post-title text-[1.75rem] leading-[1.4] [field-sizing:content] sm:text-[2rem]"
+				className="bare-input post-title text-[1.45rem] leading-[1.45] [field-sizing:content] sm:text-[1.6rem]"
 				value={post.title}
 				onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
 				onChange={(e) => updatePost({ title: e.target.value.replace(/\s*\n\s*/g, " ") })}
 			/>
-			{isNew && slug && (
-				<p className={`mt-2 text-sm break-all ${slugTaken ? "text-taken" : "text-sub"}`}>
-					/posts/{slugLabel}
-					{slugTaken && " は既に使われています"}
-				</p>
-			)}
-			<textarea
-				aria-label="説明"
-				placeholder="説明"
-				rows={1}
-				className="bare-input mt-4 text-sub [field-sizing:content]"
-				value={post.description}
-				onChange={(e) => updatePost({ description: e.target.value })}
-			/>
+			<div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-sub">
+				<label className="inline-flex items-center gap-2">
+					<span className="text-sub">日付</span>
+					<input
+						type="date"
+						aria-label="書いた日付"
+						value={dateOverride}
+						onChange={(e) => setDateOverride(e.target.value)}
+						className="date-input"
+					/>
+				</label>
+				{dateOverride ? (
+					<button type="button" className="nav-link text-xs" onClick={() => setDateOverride("")}>
+						自動に戻す
+					</button>
+				) : (
+					<span className="text-xs text-faint">
+						{post.created ? `自動 (${formatDate(post.created)})` : "未設定なら保存日"}
+					</span>
+				)}
+			</div>
 			<div className="mt-8">
 				<Suspense fallback={<p className="text-sub">エディタを読み込んでいます</p>}>
 					<Editor
@@ -253,7 +260,7 @@ export function PostEditor({
 						<button
 							type="button"
 							className="btn w-32 px-4 whitespace-nowrap"
-							disabled={saving || imagesEncoding || imagesFailed || !slug || slugTaken}
+							disabled={saving || imagesEncoding || imagesFailed || !post.title.trim()}
 							onClick={onSave}
 						>
 							{saving
