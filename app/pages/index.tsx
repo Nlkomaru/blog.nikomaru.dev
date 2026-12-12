@@ -8,10 +8,13 @@ export default function PostsPage({ drafts, posts }: Props) {
 		return <p className="text-sub">まだ記事がありません。</p>;
 	}
 	return (
-		<ul className="flex flex-col gap-12">
+		<ul className="flex flex-col gap-7">
 			{drafts.map((draft) => (
-				<li key={draft.uuid} className="grid gap-1 sm:grid-cols-[7rem_1fr] sm:gap-6">
-					<span className="inline-flex w-fit items-center rounded-full bg-wash px-2.5 py-0.5 text-xs font-medium text-sub sm:mt-1.5">
+				<li
+					key={draft.uuid}
+					className="grid gap-1 sm:grid-cols-[7rem_1fr] sm:items-baseline sm:gap-6"
+				>
+					<span className="inline-block w-fit rounded-full bg-wash px-2.5 py-0.5 text-xs leading-normal font-medium text-sub">
 						下書き
 					</span>
 					<div>
@@ -20,27 +23,28 @@ export default function PostsPage({ drafts, posts }: Props) {
 								params: { slug: draft.slug },
 								query: { uuid: draft.uuid },
 							})}
-							className="title-link post-title text-[1.35rem] leading-snug"
+							className="title-link post-title text-[1.125rem] leading-snug"
 						>
 							{draft.title || draft.slug}
 						</Link>
-						{draft.description && <p className="mt-2 text-sub">{draft.description}</p>}
 					</div>
 				</li>
 			))}
 			{posts.map((post) => (
-				<li key={post.slug} className="grid gap-1 sm:grid-cols-[7rem_1fr] sm:gap-6">
-					<time className="text-sm text-sub tabular-nums sm:pt-1.5">
+				<li
+					key={post.slug}
+					className="grid gap-1 sm:grid-cols-[7rem_1fr] sm:items-baseline sm:gap-6"
+				>
+					<time className="text-sm text-sub tabular-nums">
 						{post.created && formatDate(post.created)}
 					</time>
 					<div>
 						<Link
 							href={routeUrl("/posts/[slug]", { params: { slug: post.slug } })}
-							className="title-link post-title text-[1.35rem] leading-snug"
+							className="title-link post-title text-[1.125rem] leading-snug"
 						>
 							{post.title || post.slug}
 						</Link>
-						{post.description && <p className="mt-2 text-sub">{post.description}</p>}
 					</div>
 				</li>
 			))}

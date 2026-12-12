@@ -36,7 +36,7 @@ export default defineConfig({
 			{ charset: "utf-8" },
 			{ name: "viewport", content: "width=device-width, initial-scale=1" },
 		],
-		link: [font("400.css"), font("700.css"), font("display-700.css")],
+		link: [font("400.css"), font("700.css"), font("display-500.css")],
 	},
 	worker: {
 		compatibility_date: "2026-10-01",

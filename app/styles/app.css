@@ -65,7 +65,7 @@
 	}
 	.post-title {
 		font-family: var(--font-display);
-		font-weight: 700;
+		font-weight: 500;
 	}
 	.site-title {
 		@apply -mx-2.5 -my-1 inline-flex items-center rounded-lg px-2.5 py-1 font-bold text-ink no-underline hover:text-sub;
@@ -139,6 +139,9 @@
 			@apply bg-paper font-bold text-ink;
 			box-shadow: 0 1px 2px rgb(29 37 44 / 0.08);
 		}
+	}
+	.date-input {
+		@apply rounded-md bg-transparent px-1.5 py-0.5 text-sm text-ink tabular-nums;
 	}
 
 	/* Article body (post page and editor). Preflight resets these elements. */

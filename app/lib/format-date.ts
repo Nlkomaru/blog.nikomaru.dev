@@ -1,3 +1,5 @@
+const DATE_ONLY_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
+
 const jstDateFormatter = new Intl.DateTimeFormat("ja-JP", {
 	timeZone: "Asia/Tokyo",
 	year: "numeric",
@@ -6,12 +8,59 @@ const jstDateFormatter = new Intl.DateTimeFormat("ja-JP", {
 });
 
 /**
- * ISO 8601 日時文字列を日本時間（Asia/Tokyo）の `YYYY/M/D` 形式に整形する。
- * SSR（UTC）とブラウザで日付がずれないようタイムゾーンを固定する。
+ * 値が実在する `YYYY-MM-DD` 形式の日付文字列であるかを検証する。
  */
-export function formatDate(iso: string): string {
-	if (!iso) return iso;
-	const date = new Date(iso);
-	if (Number.isNaN(date.getTime())) return iso;
+export function isDateOnly(value: unknown): value is string {
+	if (typeof value !== "string") return false;
+	const match = DATE_ONLY_REGEX.exec(value);
+	if (!match) return false;
+	const year = Number(match[1]);
+	const month = Number(match[2]);
+	const day = Number(match[3]);
+	const check = new Date(Date.UTC(year, month - 1, day));
+	return (
+		check.getUTCFullYear() === year &&
+		check.getUTCMonth() === month - 1 &&
+		check.getUTCDate() === day
+	);
+}
+
+/**
+ * ISO 8601 日時文字列または `YYYY-MM-DD` 文字列を日本時間（Asia/Tokyo）の `YYYY/M/D` 形式に整形する。
+ * `YYYY-MM-DD` はタイムゾーン変換せずそのまま暦日として扱う。
+ */
+export function formatDate(isoOrDate: string): string {
+	if (!isoOrDate) return isoOrDate;
+	if (isDateOnly(isoOrDate)) {
+		const [y, m, d] = isoOrDate.split("-");
+		return `${Number(y)}/${Number(m)}/${Number(d)}`;
+	}
+	const date = new Date(isoOrDate);
+	if (Number.isNaN(date.getTime())) return isoOrDate;
 	return jstDateFormatter.format(date);
+}
+
+/**
+ * 記事の公開日時を解決する。frontmatter の `option.date` が指定されていれば優先し、
+ * 無ければ hagaki が生成した `created` を返す。
+ */
+export function resolvePostDate(post: {
+	created?: string | null;
+	option?: Record<string, unknown>;
+}): string | null {
+	const override = post.option?.date;
+	if (isDateOnly(override)) return override;
+	return post.created ?? null;
+}
+
+/**
+ * 記事日付（`YYYY-MM-DD` または ISO 8601）を比較可能な UTC ISO 文字列へ正規化する。
+ */
+export function postDateSortKey(isoOrDate: string | null): string {
+	if (!isoOrDate) return "";
+	if (isDateOnly(isoOrDate)) {
+		return new Date(`${isoOrDate}T00:00:00+09:00`).toISOString();
+	}
+	const date = new Date(isoOrDate);
+	return Number.isNaN(date.getTime()) ? "" : date.toISOString();
 }
