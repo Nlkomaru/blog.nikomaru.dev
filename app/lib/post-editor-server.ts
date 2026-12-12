@@ -1,12 +1,12 @@
 import { env } from "cloudflare:workers";
 import type { WikiPostDetail } from "@morinoparty/hagaki";
 import { committerFromBetterAuth } from "@morinoparty/hagaki/auth/better-auth";
-import { validateAvifUpload } from "@morinoparty/hagaki/image";
 import { HTTPException } from "hono/http-exception";
 import type { AuthSession } from "./auth";
+import { loadAuthorDrafts } from "./drafts";
 import { getHagakiClient } from "./hagaki";
-import { imagePathsFor } from "./image-paths";
 import type { EncodedImage } from "./post-editor-images";
+import { isValidUuid, validateCommitInput } from "./post-validation";
 
 export interface CommitPostInput {
 	post: WikiPostDetail;
@@ -15,9 +15,6 @@ export interface CommitPostInput {
 	/** Repo paths of images that should be removed in this commit. */
 	deletePaths?: string[];
 }
-
-/** Post and image ids become repo path segments — uuids only. */
-const UUID_REGEX = /^[a-f0-9-]{36}$/i;
 
 interface GetEditorPostInput {
 	/** Empty for a brand-new post. */
@@ -35,8 +32,7 @@ export async function getEditorPost(data: GetEditorPostInput) {
 	const client = getHagakiClient();
 	const cdnPost = data.slug ? await client.posts.getBySlug(data.slug).catch(() => null) : null;
 	// A non-uuid `?uuid=` must not leak into repo paths — ignore it.
-	const knownUuid =
-		data.knownUuid && UUID_REGEX.test(data.knownUuid) ? data.knownUuid : cdnPost?.uuid;
+	const knownUuid = data.knownUuid && isValidUuid(data.knownUuid) ? data.knownUuid : cdnPost?.uuid;
 	// Read from the repo, not the CDN: a just-saved post is not deployed yet.
 	// A failed read must not become a blank editor that can overwrite the post.
 	const existing = knownUuid
@@ -57,45 +53,53 @@ export async function getEditorPost(data: GetEditorPostInput) {
 		// Derived by the content pipeline (git history) — never authored.
 		created: null,
 		updated: null,
+		draft: true,
 		body: "",
 	};
-	// New posts derive their slug from the title; refuse slugs already in use.
-	const takenSlugs = existing ? [] : (await client.posts.list().catch(() => [])).map((p) => p.slug);
-	return { post, takenSlugs, cdnBaseUrl: env.HAGAKI_CDN_BASE_URL };
+
+	// New posts derive their slug from the title; refuse slugs already in use
+	// across both published CDN posts and unpublished drafts.
+	let takenSlugs: string[] = [];
+	if (!existing) {
+		let cdnLoaded = true;
+		const published = await client.posts.list().catch(() => {
+			cdnLoaded = false;
+			return [];
+		});
+		const drafts = await loadAuthorDrafts(client, new Set(published.map((p) => p.uuid)), cdnLoaded);
+		takenSlugs = Array.from(
+			new Set([...published.map((p) => p.slug), ...drafts.map((d) => d.slug)]),
+		);
+	}
+
+	return {
+		post,
+		takenSlugs,
+		cdnBaseUrl: env.HAGAKI_CDN_BASE_URL,
+		contentPath: env.HAGAKI_GITHUB_CONTENT_PATH,
+	};
 }
 
 /**
  * Atomic save: validates every new image the editor sent, then commits the
  * post, those images and the removed images in a single commit.
  */
-export async function commitPost(session: AuthSession, data: CommitPostInput) {
-	const { uuid, slug } = data.post;
-	// The uuid becomes a repo path segment — never trust the client.
-	if (!UUID_REGEX.test(uuid))
-		throw new HTTPException(400, { message: `invalid post uuid "${uuid}"` });
-	if (!slug) throw new HTTPException(400, { message: "slug is required" });
+export async function commitPost(session: AuthSession, rawData: CommitPostInput) {
+	let validated: ReturnType<typeof validateCommitInput>;
+	try {
+		validated = validateCommitInput(rawData, env.HAGAKI_GITHUB_CONTENT_PATH);
+	} catch (e) {
+		throw new HTTPException(400, { message: e instanceof Error ? e.message : String(e) });
+	}
 
-	// A post only owns its own assets directory — never trust the client to stay in it.
-	const assetsPrefix = imagePathsFor(uuid).repoDir;
-	const files = data.images.map(({ imageId, base64 }) => {
-		if (!UUID_REGEX.test(imageId))
-			throw new HTTPException(400, { message: `invalid image id "${imageId}"` });
-		const content = Uint8Array.fromBase64(base64);
-		// 500KB + `ftyp` AVIF check — never commit arbitrary bytes.
-		try {
-			validateAvifUpload(content);
-		} catch (e) {
-			throw new HTTPException(400, { message: e instanceof Error ? e.message : String(e) });
-		}
-		return { path: `${assetsPrefix}${imageId}.avif`, content };
-	});
-	const deletePaths = data.deletePaths ?? [];
-	for (const path of deletePaths) {
-		if (!path.startsWith(assetsPrefix) || path.includes("..") || path.endsWith("/")) {
-			throw new HTTPException(400, {
-				message: `refusing to delete "${path}" — outside ${assetsPrefix}`,
-			});
-		}
+	const { post, files, deletePaths } = validated;
+	const { uuid, slug } = post;
+	const client = getHagakiClient();
+
+	// サーバー側でも既存公開記事とのスラッグ衝突を検証する。
+	const existingBySlug = await client.posts.getBySlug(slug).catch(() => null);
+	if (existingBySlug && existingBySlug.uuid !== uuid) {
+		throw new HTTPException(409, { message: "slug is already taken" });
 	}
 
 	// The committer id must be stable across logins: the GitHub login.
@@ -104,18 +108,19 @@ export async function commitPost(session: AuthSession, data: CommitPostInput) {
 		{ user: { ...session.user, id: login } },
 		{ defaultEmail: `${login}@users.noreply.github.com` },
 	);
-	return getHagakiClient().posts.save(data.post, {
+	return client.posts.save(post, {
 		files,
 		deletePaths,
 		committer,
-		commitMessage: commitMessage(slug, files.length, deletePaths.length),
+		commitMessage: commitMessage(slug, files.length, deletePaths.length, post.draft),
 	});
 }
 
-function commitMessage(slug: string, added: number, removed: number): string {
+function commitMessage(slug: string, added: number, removed: number, draft?: boolean): string {
 	const segments: string[] = [];
 	if (added > 0) segments.push(`+${added} image${added === 1 ? "" : "s"}`);
 	if (removed > 0) segments.push(`-${removed} image${removed === 1 ? "" : "s"}`);
-	if (segments.length === 0) return `📝 Update post: ${slug}`;
-	return `📝 Update post: ${slug} (${segments.join(", ")})`;
+	const action = draft ? "Save draft" : "Update post";
+	if (segments.length === 0) return `📝 ${action}: ${slug}`;
+	return `📝 ${action}: ${slug} (${segments.join(", ")})`;
 }

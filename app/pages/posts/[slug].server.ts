@@ -11,6 +11,10 @@ export const loader = defineHandler(async (c) => {
 		.posts.getBySlug(slug)
 		.catch(() => null);
 	if (!post) return c.notFound();
+	c.header(
+		"Cache-Control",
+		c.req.header("cookie") ? "private, no-store" : "public, max-age=60, stale-while-revalidate=300",
+	);
 	const { title, uuid, description, created, body } = post;
 	return { title, slug, uuid, description, created, body, cdnBaseUrl: env.HAGAKI_CDN_BASE_URL };
 });

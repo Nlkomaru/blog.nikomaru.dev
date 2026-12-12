@@ -1,6 +1,6 @@
 /**
- * Labels rendered inside MDXEditor's built-in dialogs and tooltips. Unknown
- * keys fall back to the upstream English defaults.
+ * Labels rendered inside MDXEditor's built-in dialogs. Unknown keys fall back
+ * to the upstream English defaults.
  */
 export const editorI18n: Record<string, string> = {
 	"uploadImage.dialogTitle": "画像をアップロード",
@@ -14,17 +14,4 @@ export const editorI18n: Record<string, string> = {
 	"uploadImage.height": "高さ:",
 	"dialogControls.save": "保存",
 	"dialogControls.cancel": "キャンセル",
-	"toolbar.image": "画像を挿入",
-	"toolbar.bold": "太字",
-	"toolbar.italic": "斜体",
-	"toolbar.underline": "下線",
-	"toolbar.undo": "元に戻す {{shortcut}}",
-	"toolbar.redo": "やり直す {{shortcut}}",
-	"toolbar.link": "リンクを作成",
-	"toolbar.table": "テーブルを挿入",
-	"toolbar.thematicBreak": "区切り線",
-	"toolbar.codeBlock": "コードブロック",
-	"toolbar.bulletedList": "箇条書きリスト",
-	"toolbar.numberedList": "番号付きリスト",
-	"toolbar.checkList": "チェックリスト",
 };

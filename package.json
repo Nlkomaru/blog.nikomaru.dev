@@ -6,6 +6,7 @@
 	"scripts": {
 		"dev": "varlock run --inject vars -- vp dev",
 		"build": "vp build",
+		"test": "vp test run",
 		"deploy": "sh scripts/refuse-local-env.sh && varlock run --inject vars --filter '#deploy' -- void deploy --platform cloudflare",
 		"secrets:sync": "sh scripts/sync-worker-secrets.sh",
 		"typecheck": "void prepare && tsc --noEmit",
@@ -23,7 +24,6 @@
 		"better-auth": "1.7.29",
 		"hono": "4.13.24",
 		"lexical": "0.48.0",
-		"lucide-react": "1.62.0",
 		"react": "19.3.1",
 		"react-dom": "19.3.1",
 		"rehype-react": "8.0.0",
