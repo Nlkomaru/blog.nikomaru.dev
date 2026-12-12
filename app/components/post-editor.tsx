@@ -14,8 +14,8 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 import { FetchError, fetch } from "void/client";
 import { routeUrl } from "void/routes";
 import { formatDate } from "../lib/format-date";
-import { imagePathsFor } from "../lib/image-paths";
-import { collectNewImages, committedImageUrl, handleInsertImage } from "../lib/post-editor-images";
+import { editorImageUrl, imagePathsFor } from "../lib/image-paths";
+import { collectNewImages, handleInsertImage } from "../lib/post-editor-images";
 
 // MDXEditor は client-only なので lazy import で切り出す。
 const Editor = lazy(() => import("./editor").then((m) => ({ default: m.Editor })));
@@ -182,10 +182,8 @@ export function PostEditor({ post: initial, isNew, cdnBaseUrl, contentPath }: Po
 							updatePost({ body });
 						}}
 						onInsertImageFile={insertImageFile}
-						// 未コミットの画像はメモリ上の object URL、コミット済みは CDN。
-						imagePreviewUrlFor={(id) =>
-							getPending(id)?.previewUrl ?? committedImageUrl(id, post.uuid, cdnBaseUrl)
-						}
+						// 未コミットの画像はメモリ上の object URL、コミット済みは下書きでも読める認証付き API。
+						imagePreviewUrlFor={(id) => getPending(id)?.previewUrl ?? editorImageUrl(id, post.uuid)}
 						onImagePreview={async (src) => resolveCdnUrl(src, cdnBaseUrl)}
 					/>
 				</Suspense>

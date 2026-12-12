@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vite-plus/test";
-import { imagePathsFor } from "./image-paths";
+import { editorImageUrl, imagePathsFor } from "./image-paths";
 import { isValidSlug, validateCommitInput } from "./post-validation";
 
 // @morinoparty/hagaki/image のチャンクが Node ESM で拡張子なしの @jsquash/avif/encode を読むためモックする。
@@ -60,6 +60,9 @@ describe("validateCommitInput", () => {
 		expect(result.files[0]?.path).toBe(`custom/posts/${POST_UUID}/assets/${IMAGE_UUID}.avif`);
 		expect(result.deletePaths).toEqual([`custom/posts/${POST_UUID}/assets/${IMAGE_UUID}.avif`]);
 		expect(imagePathsFor(POST_UUID, "content/notes").urlPrefix).toBe(`/notes/${POST_UUID}/assets/`);
+		expect(editorImageUrl(IMAGE_UUID, POST_UUID)).toBe(
+			`/api/posts/image?uuid=${POST_UUID}&id=${IMAGE_UUID}`,
+		);
 	});
 
 	test("rejects malformed base64, invalid uuid, and deletePaths outside post assets", () => {
