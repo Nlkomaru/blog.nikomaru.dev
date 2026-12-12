@@ -2,18 +2,10 @@ import { env } from "cloudflare:workers";
 import { betterAuth } from "better-auth";
 import { HTTPException } from "hono/http-exception";
 import type { CloudContext } from "void";
-
-/**
- * Whether a GitHub login may write. Only the login counts: the display name
- * and email are set by the user and must never grant access.
- */
-function isAllowedLogin(login: string | null | undefined): boolean {
-	if (!login) return false;
-	return env.ALLOWED_USERS.split(",").some((u) => u.trim().toLowerCase() === login.toLowerCase());
-}
+import { isAllowedLogin } from "./auth-allowlist";
 
 export function isAllowedAuthor(user: { githubUsername?: string | null } | null | undefined) {
-	return isAllowedLogin(user?.githubUsername);
+	return isAllowedLogin(user?.githubUsername, env.ALLOWED_USERS);
 }
 
 // baseURL(= リクエストの origin)ごとに BetterAuth インスタンスをメモ化する。
@@ -54,7 +46,7 @@ function buildAuth(baseURL: string) {
 			validateUserInfo: async ({ source }) => {
 				const login = (source as { oauth?: { profile?: { login?: string } } })?.oauth?.profile
 					?.login;
-				if (!isAllowedLogin(login)) {
+				if (!isAllowedLogin(login, env.ALLOWED_USERS)) {
 					return {
 						error: "forbidden",
 						errorDescription: "このブログは許可されたユーザーのみ執筆・ログインできます。",

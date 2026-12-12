@@ -1,17 +1,19 @@
 import type { ImagePathConfig } from "@morinoparty/hagaki/markdown";
 
+/** `HAGAKI_GITHUB_CONTENT_PATH` が省略された場合の既定コンテンツパス。 */
+export const DEFAULT_CONTENT_PATH = "content/article";
+
 /**
- * Per-article image locations. Each post owns a directory
- * `content/article/<uuid>/`, so its images live under
- * `content/article/<uuid>/assets/` and are referenced in the markdown body
- * as `/article/<uuid>/assets/<file>`.
- *
- * Used by the save flow: new images are committed under these paths, and
- * diffing the old and new body tells which image files to delete.
+ * 記事単位の画像配置パスを返す。
+ * 各記事は `<contentPath>/<uuid>/` を所有し、画像は `assets/` 配下に保存する。
  */
-export function imagePathsFor(uuid: string): ImagePathConfig {
+export function imagePathsFor(uuid: string, contentPath = DEFAULT_CONTENT_PATH): ImagePathConfig {
+	const normalized = contentPath.replace(/^\/+|\/+$/g, "") || DEFAULT_CONTENT_PATH;
+	// repoDir は `content/article/<uuid>/assets/` のようにリポジトリルート相対で組み立てる。
+	// urlPrefix は CDN の公開ルート（`/article/<uuid>/assets/`）と一致させる。
+	const publicSegment = normalized.replace(/^content\//, "");
 	return {
-		urlPrefix: `/article/${uuid}/assets/`,
-		repoDir: `content/article/${uuid}/assets/`,
+		urlPrefix: `/${publicSegment}/${uuid}/assets/`,
+		repoDir: `${normalized}/${uuid}/assets/`,
 	};
 }

@@ -12,6 +12,10 @@ export const POST = defineHandler(async (c) => {
 		throw new HTTPException(415, { message: "JSON only" });
 	}
 	const session = requireAuthor(c);
-	const result = await commitPost(session, await c.req.json<CommitPostInput>());
+	const payload = await c.req.json().catch(() => null);
+	if (payload === null) {
+		throw new HTTPException(400, { message: "invalid JSON body" });
+	}
+	const result = await commitPost(session, payload as CommitPostInput);
 	return { commitSha: result.commitSha };
 });

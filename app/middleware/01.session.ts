@@ -20,6 +20,12 @@ declare module "void" {
 export default defineMiddleware(async (c, next) => {
 	// Better Auth sets its own cookies there.
 	if (c.req.path.startsWith("/api/auth/")) return next();
+	// Cookie が無い匿名リクエストでは Better Auth 初期化・セッション検証をスキップする。
+	if (!c.req.header("cookie")) {
+		c.set("authSession", null);
+		c.set("shared", { session: null });
+		return next();
+	}
 	let session: AuthSession | null = null;
 	let cookies: string[] = [];
 	try {
