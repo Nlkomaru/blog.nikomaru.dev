@@ -17,3 +17,8 @@ export function imagePathsFor(uuid: string, contentPath = DEFAULT_CONTENT_PATH):
 		repoDir: `${normalized}/${uuid}/assets/`,
 	};
 }
+
+/** エディタ内のコミット済み画像プレビュー URL（下書き・CDN 未反映でも読める認証付き API）。 */
+export function editorImageUrl(id: string, postUuid: string): string {
+	return `/api/posts/image?uuid=${encodeURIComponent(postUuid)}&id=${encodeURIComponent(id)}`;
+}
