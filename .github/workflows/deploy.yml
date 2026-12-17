@@ -20,7 +20,7 @@ jobs:
     env:
       VARLOCK_TELEMETRY_DISABLED: "1"
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - uses: voidzero-dev/setup-vp@v1.22.0
         with:
