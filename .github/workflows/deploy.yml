@@ -40,7 +40,7 @@ jobs:
       # varlock reads the secrets from SSM Parameter Store (env/.env.schema)
       # through the credentials of this OIDC role.
       - if: github.event_name == 'push'
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@v5
         with:
           role-to-assume: arn:aws:iam::161381425016:role/github-actions-ssm-role
           aws-region: ap-northeast-1
