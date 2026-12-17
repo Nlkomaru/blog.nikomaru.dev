@@ -10,4 +10,4 @@ trap 'rm -f "$secrets_file"' EXIT
 varlock load --format json --filter '#secret' |
 	node -e 'const e=JSON.parse(require("fs").readFileSync(0,"utf8"));process.stdout.write(JSON.stringify(Object.fromEntries(Object.entries(e).map(([k,v])=>[k,{type:"secret_text",text:v}]))))' \
 		>"$secrets_file"
-varlock run --inject vars --filter '#deploy' -- cf workers secrets bulk-edit --worker blog-nikomaru-dev --secrets "@$secrets_file"
+varlock run --inject vars --filter '#deploy' -- cf workers secrets bulk-edit --worker blog-nikomaru-dev --file "$secrets_file"
