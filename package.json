@@ -22,7 +22,7 @@
 		"@morinoparty/hagaki": "0.5.0",
 		"@void/react": "1.13.1",
 		"better-auth": "1.7.29",
-		"hono": "4.13.24",
+		"hono": "5.0.3",
 		"lexical": "0.54.0",
 		"react": "19.3.1",
 		"react-dom": "19.3.1",
