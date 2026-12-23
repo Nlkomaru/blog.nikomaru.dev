@@ -183,14 +183,14 @@ importers:
         specifier: 2.1.1
         version: 2.1.1
       '@mdxeditor/editor':
-        specifier: 4.6.4
-        version: 4.6.4(@codemirror/language@6.13.1)(@lezer/highlight@1.2.5)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)(typescript@7.1.2)(yjs@13.6.33)
+        specifier: 4.6.5
+        version: 4.6.5(@codemirror/language@6.13.1)(@lezer/highlight@1.2.5)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)(typescript@7.1.2)(yjs@13.6.33)
       '@mdxeditor/gurx':
         specifier: 1.2.4
         version: 1.2.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@morinoparty/hagaki':
         specifier: 0.6.0
-        version: 0.6.0(@mdxeditor/editor@4.6.4(@codemirror/language@6.13.1)(@lezer/highlight@1.2.5)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)(typescript@7.1.2)(yjs@13.6.33))(@mdxeditor/gurx@1.2.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(lexical@0.54.0(typescript@7.1.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rehype-react@8.0.0(supports-color@10.2.2))(remark-directive@4.0.0(supports-color@10.2.2))(remark-gfm@4.0.1(supports-color@10.2.2))(remark-rehype@11.1.2)(sharp@0.35.5(@types/node@26.6.12))(supports-color@10.2.2)
+        version: 0.6.0(@mdxeditor/editor@4.6.5(@codemirror/language@6.13.1)(@lezer/highlight@1.2.5)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)(typescript@7.1.2)(yjs@13.6.33))(@mdxeditor/gurx@1.2.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(lexical@0.54.0(typescript@7.1.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rehype-react@8.0.0(supports-color@10.2.2))(remark-directive@4.0.0(supports-color@10.2.2))(remark-gfm@4.0.1(supports-color@10.2.2))(remark-rehype@11.1.2)(sharp@0.35.5(@types/node@26.6.12))(supports-color@10.2.2)
       '@void/react':
         specifier: 1.18.1
         version: 1.18.1(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@7.1.2)(yaml@2.9.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(void@1.18.1(@types/node@26.6.12)(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@7.1.2)(yaml@2.9.1))(arktype@3.0.4)(kysely@0.29.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(valibot@1.6.0(typescript@7.1.2))(vitest@5.1.2)(workerd@1.20261208.1)(zod@4.6.7))
@@ -1514,8 +1514,8 @@ packages:
   '@marijn/find-cluster-break@1.0.4':
     resolution: {integrity: sha512-Wy0V7+SGUjnF9/TkiM1hKVDPj7jKXduPNboMVtHTA8dySMURWqfg/JZ9E2Sq8JgSJmkl7k7Qe9FLeMSrSraWmQ==}
 
-  '@mdxeditor/editor@4.6.4':
-    resolution: {integrity: sha512-qJ+5JtvnYj2+zuFDmyylJUPgly8JQTGDKOdZrNjElbpmIDT9mIKm5KKzKNVu4CTWxmGRdcJJHjPQfnAljwFYBQ==}
+  '@mdxeditor/editor@4.6.5':
+    resolution: {integrity: sha512-e1R/efXidAwcJq2TKoaTZOROcFe9uzIBryQvVYyGjROtWiW1xiavgLV5up5tj8xJ3vsE71V3EmdTOkOONy9SMw==}
     engines: {node: '>=16'}
     peerDependencies:
       react: '>= 18 || >= 19'
@@ -5772,7 +5772,7 @@ snapshots:
 
   '@marijn/find-cluster-break@1.0.4': {}
 
-  '@mdxeditor/editor@4.6.4(@codemirror/language@6.13.1)(@lezer/highlight@1.2.5)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)(typescript@7.1.2)(yjs@13.6.33)':
+  '@mdxeditor/editor@4.6.5(@codemirror/language@6.13.1)(@lezer/highlight@1.2.5)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)(typescript@7.1.2)(yjs@13.6.33)':
     dependencies:
       '@codemirror/commands': 6.11.1
       '@codemirror/lang-markdown': 6.5.2
@@ -5847,7 +5847,7 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@morinoparty/hagaki@0.6.0(@mdxeditor/editor@4.6.4(@codemirror/language@6.13.1)(@lezer/highlight@1.2.5)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)(typescript@7.1.2)(yjs@13.6.33))(@mdxeditor/gurx@1.2.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(lexical@0.54.0(typescript@7.1.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rehype-react@8.0.0(supports-color@10.2.2))(remark-directive@4.0.0(supports-color@10.2.2))(remark-gfm@4.0.1(supports-color@10.2.2))(remark-rehype@11.1.2)(sharp@0.35.5(@types/node@26.6.12))(supports-color@10.2.2)':
+  '@morinoparty/hagaki@0.6.0(@mdxeditor/editor@4.6.5(@codemirror/language@6.13.1)(@lezer/highlight@1.2.5)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)(typescript@7.1.2)(yjs@13.6.33))(@mdxeditor/gurx@1.2.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(lexical@0.54.0(typescript@7.1.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rehype-react@8.0.0(supports-color@10.2.2))(remark-directive@4.0.0(supports-color@10.2.2))(remark-gfm@4.0.1(supports-color@10.2.2))(remark-rehype@11.1.2)(sharp@0.35.5(@types/node@26.6.12))(supports-color@10.2.2)':
     dependencies:
       '@jsquash/avif': 2.1.1
       blurhash: 2.0.5
@@ -5859,7 +5859,7 @@ snapshots:
       unified: 11.0.5
       uuid: 14.0.3
     optionalDependencies:
-      '@mdxeditor/editor': 4.6.4(@codemirror/language@6.13.1)(@lezer/highlight@1.2.5)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)(typescript@7.1.2)(yjs@13.6.33)
+      '@mdxeditor/editor': 4.6.5(@codemirror/language@6.13.1)(@lezer/highlight@1.2.5)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)(typescript@7.1.2)(yjs@13.6.33)
       '@mdxeditor/gurx': 1.2.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       lexical: 0.54.0(typescript@7.1.2)
       react: 19.3.1

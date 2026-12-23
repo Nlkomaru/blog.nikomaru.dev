@@ -17,7 +17,7 @@
 	},
 	"dependencies": {
 		"@jsquash/avif": "2.1.1",
-		"@mdxeditor/editor": "4.6.4",
+		"@mdxeditor/editor": "4.6.5",
 		"@mdxeditor/gurx": "1.2.4",
 		"@morinoparty/hagaki": "0.6.0",
 		"@void/react": "1.18.1",
