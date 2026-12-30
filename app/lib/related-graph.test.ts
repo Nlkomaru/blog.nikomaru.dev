@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vite-plus/test";
+import { countCrossings } from "./graph-layout";
 import {
 	buildRelatedGraph,
 	GRAPH_HEIGHT,
@@ -62,8 +63,9 @@ describe("buildRelatedGraph", () => {
 				Array.from({ length: 9 }, (_, i) => [`${i}`, next(i).map((to) => [`${to}`, 1 - to / 100])]),
 			),
 		);
-		const { nodes } = buildRelatedGraph(index, "0");
+		const { nodes, edges } = buildRelatedGraph(index, "0");
 		expect(nodes).toHaveLength(6);
+		expect(countCrossings(nodes, edges)).toBe(0);
 		for (const [i, p] of nodes.entries()) {
 			expect(p.x).toBeGreaterThanOrEqual(20);
 			expect(p.x).toBeLessThanOrEqual(GRAPH_WIDTH - 20);
@@ -73,5 +75,46 @@ describe("buildRelatedGraph", () => {
 				expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeGreaterThan(34);
 			}
 		}
+	});
+
+	test("keeps a dense 6-node similarity tree crossing-free", () => {
+		const index = indexOf({
+			a: [
+				["b", 0.41],
+				["c", 0.4],
+				["d", 0.39],
+				["e", 0.36],
+				["f", 0.33],
+			],
+			b: [
+				["a", 0.41],
+				["e", 0.37],
+				["d", 0.36],
+				["f", 0.35],
+			],
+			c: [
+				["d", 0.44],
+				["a", 0.4],
+				["e", 0.34],
+			],
+			d: [
+				["c", 0.44],
+				["a", 0.39],
+				["b", 0.36],
+			],
+			e: [
+				["b", 0.37],
+				["a", 0.36],
+				["f", 0.32],
+			],
+			f: [
+				["b", 0.35],
+				["a", 0.33],
+				["e", 0.32],
+			],
+		});
+		const { nodes, edges } = buildRelatedGraph(index, "a");
+		expect(nodes).toHaveLength(6);
+		expect(countCrossings(nodes, edges)).toBe(0);
 	});
 });

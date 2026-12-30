@@ -1,3 +1,10 @@
+import {
+	type Point,
+	planarTreeInitialPoints,
+	pointToSegmentDistance,
+	relaxPlanar,
+	segmentsIntersect,
+} from "./graph-layout";
 import type { RelatedIndex } from "./related-graph";
 
 export interface TopConstellationPost {
@@ -33,11 +40,7 @@ export const PADDING_Y = 34;
 const MIN_EXTRA_EDGE_SCORE = 0.35;
 const MAX_NODE_DEGREE = 4;
 const MAX_EXTRA_EDGES_CAP = 4;
-
-interface Point {
-	x: number;
-	y: number;
-}
+const MIN_EDGE_NODE_CLEARANCE = 20;
 
 class UnionFind {
 	private readonly parent: number[];
@@ -74,7 +77,7 @@ class UnionFind {
 
 /**
  * 公開記事と `related.json` から、トップページに表示する記事のつながり図を作る。
- * 最大全域木（Kruskal 法）に強い補助エッジを少し足し、乱数を使わない力学モデルで配置する。
+ * 最大全域木を交差なしで配置したあと、他の辺やノードと干渉しない強い補助エッジだけを足す。
  */
 export function buildTopConstellation(
 	posts: TopConstellationPost[],
@@ -98,8 +101,21 @@ export function buildTopConstellation(
 		};
 	}
 
-	const edges = selectEdges(selected, index);
-	const points = layoutConstellation(selected.length, edges);
+	const { backboneEdges, candidates } = selectBackboneEdges(selected, index);
+	const pairs: [number, number][] = backboneEdges.map((e) => [e.from, e.to]);
+	const initial = planarTreeInitialPoints(selected.length, pairs, 96, 52);
+	const relaxed = relaxPlanar(initial, pairs, {
+		steps: 260,
+		repulsion: 12000,
+		maxRepulsion: 14,
+		gravityX: 0.008,
+		gravityY: 0.05,
+		springLength: (idx) => 115 - (backboneEdges[idx]?.weight ?? 0.3) * 45,
+		springStrength: 0.08,
+	});
+	const points = fitConstellation(relaxed);
+	const edges = addPlanarCrossEdges(points, backboneEdges, candidates, selected.length);
+
 	const nodes: TopConstellationNode[] = [];
 	for (let i = 0; i < selected.length; i++) {
 		const post = selected[i];
@@ -115,10 +131,10 @@ export function buildTopConstellation(
 	return { nodes, edges };
 }
 
-function selectEdges(
+function selectBackboneEdges(
 	selected: TopConstellationPost[],
 	index: RelatedIndex,
-): TopConstellationEdge[] {
+): { backboneEdges: TopConstellationEdge[]; candidates: TopConstellationEdge[] } {
 	const count = selected.length;
 	const indexByUuid = new Map<string, number>();
 	for (let i = 0; i < count; i++) {
@@ -149,30 +165,49 @@ function selectEdges(
 		for (let i = 0; i < count - 1; i++) {
 			fallback.push({ from: i, to: i + 1, weight: 0.3 });
 		}
-		return fallback;
+		return { backboneEdges: fallback, candidates: [] };
 	}
 
 	const candidates = [...candidateMap.values()].sort(
 		(a, b) => b.weight - a.weight || a.from - b.from || a.to - b.to,
 	);
 	const uf = new UnionFind(count);
-	const edges: TopConstellationEdge[] = [];
-	const degree = Array.from({ length: count }, () => 0);
-	const chosenKeys = new Set<string>();
-
-	const addEdge = (edge: TopConstellationEdge) => {
-		const key = `${edge.from}-${edge.to}`;
-		if (chosenKeys.has(key)) return;
-		chosenKeys.add(key);
-		edges.push(edge);
-		degree[edge.from] = (degree[edge.from] ?? 0) + 1;
-		degree[edge.to] = (degree[edge.to] ?? 0) + 1;
-	};
+	const backboneEdges: TopConstellationEdge[] = [];
 
 	for (const edge of candidates) {
 		if (uf.union(edge.from, edge.to)) {
-			addEdge(edge);
+			backboneEdges.push(edge);
 		}
+	}
+
+	// `related.json` にまだ無い新着記事などを、時系列で隣の記事へ弱くつなぐ。
+	for (let i = 0; i < count; i++) {
+		const neighbor = i > 0 ? i - 1 : i + 1;
+		if (uf.union(i, neighbor)) {
+			backboneEdges.push({
+				from: Math.min(i, neighbor),
+				to: Math.max(i, neighbor),
+				weight: 0.15,
+			});
+		}
+	}
+
+	return { backboneEdges, candidates };
+}
+
+function addPlanarCrossEdges(
+	points: readonly Point[],
+	backboneEdges: readonly TopConstellationEdge[],
+	candidates: readonly TopConstellationEdge[],
+	count: number,
+): TopConstellationEdge[] {
+	const edges = [...backboneEdges];
+	const degree = Array.from({ length: count }, () => 0);
+	const chosenKeys = new Set<string>();
+	for (const edge of edges) {
+		chosenKeys.add(`${edge.from}-${edge.to}`);
+		degree[edge.from] = (degree[edge.from] ?? 0) + 1;
+		degree[edge.to] = (degree[edge.to] ?? 0) + 1;
 	}
 
 	const maxExtra = Math.min(Math.floor(count / 2), MAX_EXTRA_EDGES_CAP);
@@ -185,72 +220,39 @@ function selectEdges(
 		if ((degree[edge.from] ?? 0) >= MAX_NODE_DEGREE || (degree[edge.to] ?? 0) >= MAX_NODE_DEGREE) {
 			continue;
 		}
-		addEdge(edge);
+		const pFrom = points[edge.from];
+		const pTo = points[edge.to];
+		if (!pFrom || !pTo) continue;
+
+		const intersectsExisting = edges.some((other) => {
+			if (
+				other.from === edge.from ||
+				other.from === edge.to ||
+				other.to === edge.from ||
+				other.to === edge.to
+			) {
+				return false;
+			}
+			const oa = points[other.from];
+			const ob = points[other.to];
+			return oa && ob ? segmentsIntersect(pFrom, pTo, oa, ob) : false;
+		});
+		if (intersectsExisting) continue;
+
+		const tooCloseToNode = points.some((pt, idx) => {
+			if (idx === edge.from || idx === edge.to) return false;
+			return pointToSegmentDistance(pt, pFrom, pTo) < MIN_EDGE_NODE_CLEARANCE;
+		});
+		if (tooCloseToNode) continue;
+
+		chosenKeys.add(key);
+		edges.push(edge);
+		degree[edge.from] = (degree[edge.from] ?? 0) + 1;
+		degree[edge.to] = (degree[edge.to] ?? 0) + 1;
 		extraAdded++;
 	}
 
-	// `related.json` にまだ無い新着記事などを、時系列で隣の記事へ弱くつなぐ。
-	for (let i = 0; i < count; i++) {
-		if ((degree[i] ?? 0) > 0) continue;
-		const neighbor = i > 0 ? i - 1 : i + 1;
-		const from = Math.min(i, neighbor);
-		const to = Math.max(i, neighbor);
-		addEdge({ from, to, weight: 0.15 });
-	}
-
 	return edges;
-}
-
-function layoutConstellation(count: number, edges: TopConstellationEdge[]): Point[] {
-	const points: Point[] = Array.from({ length: count }, (_, i) => ({
-		x: (i / Math.max(count - 1, 1) - 0.5) * 420,
-		y: Math.sin(i * 1.9) * 42,
-	}));
-
-	for (let step = 0; step < 300; step++) {
-		const pull: Point[] = points.map((p) => ({
-			x: -p.x * 0.008,
-			y: -p.y * 0.05,
-		}));
-
-		const applyPair = (a: number, b: number, forceFn: (distance: number) => number) => {
-			const p = points[a];
-			const q = points[b];
-			const fp = pull[a];
-			const fq = pull[b];
-			if (!p || !q || !fp || !fq) return;
-			const dx = p.x - q.x;
-			const dy = p.y - q.y;
-			const distance = Math.max(Math.hypot(dx, dy), 1);
-			const f = forceFn(distance) / distance;
-			fp.x += dx * f;
-			fp.y += dy * f;
-			fq.x -= dx * f;
-			fq.y -= dy * f;
-		};
-
-		for (let a = 0; a < count; a++) {
-			for (let b = a + 1; b < count; b++) {
-				applyPair(a, b, (d) => Math.min(12000 / d ** 2, 14));
-			}
-		}
-
-		for (const edge of edges) {
-			const ideal = 115 - edge.weight * 45;
-			applyPair(edge.from, edge.to, (d) => (ideal - d) * 0.08);
-		}
-
-		const cooling = 1 - step / 300;
-		for (let i = 0; i < count; i++) {
-			const p = points[i];
-			const fp = pull[i];
-			if (!p || !fp) continue;
-			p.x += fp.x * cooling;
-			p.y += fp.y * cooling;
-		}
-	}
-
-	return fitConstellation(points);
 }
 
 function fitConstellation(points: Point[]): Point[] {
