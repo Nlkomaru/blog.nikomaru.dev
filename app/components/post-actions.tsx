@@ -33,7 +33,7 @@ export function PostActions({ uuid, title, canUnpublish, disabled, onError }: Po
 			{canUnpublish && (
 				<button
 					type="button"
-					className="nav-link cursor-pointer disabled:opacity-40"
+					className="nav-link cursor-pointer text-sm disabled:opacity-40"
 					disabled={busy || disabled}
 					onClick={() => run("/api/posts/unpublish", `「${title}」を下書きに戻しますか？`)}
 				>
@@ -42,7 +42,7 @@ export function PostActions({ uuid, title, canUnpublish, disabled, onError }: Po
 			)}
 			<button
 				type="button"
-				className="nav-link cursor-pointer hover:text-taken disabled:opacity-40"
+				className="nav-link cursor-pointer text-sm hover:text-taken disabled:opacity-40"
 				disabled={busy || disabled}
 				onClick={() => run("/api/posts/delete", `「${title}」を画像ごと削除しますか？`)}
 			>
