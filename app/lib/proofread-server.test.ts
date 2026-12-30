@@ -34,6 +34,13 @@ describe("proofread", () => {
 		expect(fetch).toHaveBeenCalledTimes(2);
 	});
 
+	test("limits suggestions to the selected text", async () => {
+		vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json(completion));
+		const body = "写真を取る。別の文。";
+		await expect(proofread({ body, selection: "写真を取る。" })).resolves.toHaveLength(1);
+		await expect(proofread({ body, selection: "別の文。" })).resolves.toEqual([]);
+	});
+
 	test("does not retry a rate limit", async () => {
 		vi.spyOn(console, "error").mockImplementation(() => {});
 		const fetch = vi

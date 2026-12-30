@@ -3,6 +3,7 @@ import {
 	applySuggestion,
 	parseProofreadCompletion,
 	suggestionDiff,
+	suggestionsWithin,
 	usableSuggestions,
 } from "./proofread";
 
@@ -137,5 +138,24 @@ describe("parseProofreadCompletion", () => {
 				],
 			}),
 		).toThrow("invalid suggestion item");
+	});
+});
+
+describe("suggestionsWithin", () => {
+	const selection = "太字とリンクのある文。次の文。";
+
+	test("matches the selected text against its Markdown source", () => {
+		const inside = suggest("**太字**と[リンク](https://a.example/)のある文。", "太字の文。");
+		expect(suggestionsWithin(selection, [inside, suggest("次の文。", "続く文。")])).toHaveLength(2);
+	});
+
+	test("drops changes outside the selection or to the line structure", () => {
+		expect(
+			suggestionsWithin(selection, [
+				suggest("前の文。", "x"),
+				suggest("次の文。選んでいない文。", "x"),
+				suggest("次の文。", "次の\n\n文。"),
+			]),
+		).toEqual([]);
 	});
 });

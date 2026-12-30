@@ -108,6 +108,7 @@ export function PostEditor({
 	const [saving, setSaving] = useState(false);
 	const [proofreading, setProofreading] = useState(false);
 	const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+	const [suggestionTitle, setSuggestionTitle] = useState("校正");
 	const sideRef = useRef<HTMLElement | null>(null);
 	const [imagesEncoding, setImagesEncoding] = useState(false);
 	const [imagesFailed, setImagesFailed] = useState(false);
@@ -200,18 +201,22 @@ export function PostEditor({
 		updatePost({ body });
 	}
 
-	async function onProofread() {
+	/** 校正の提案をもらう。`selection` があれば、その範囲を読みやすくする案をもらう。 */
+	async function requestSuggestions(body: string, selection?: string) {
 		setProofreading(true);
-		setStatus(null);
+		setStatus(selection ? { error: false, message: "改善案を考えています" } : null);
 		try {
 			const found = await fetch("/api/posts/proofread", {
 				method: "POST",
-				body: { body: post.body },
+				body: { body, selection },
 			});
 			setSuggestions(found.suggestions);
-			if (found.suggestions.length === 0) {
-				setStatus({ error: false, message: "直したほうがよい箇所は見つかりませんでした" });
-			}
+			setSuggestionTitle(selection ? "改善" : "校正");
+			setStatus(
+				found.suggestions.length === 0
+					? { error: false, message: "直したほうがよい箇所は見つかりませんでした" }
+					: null,
+			);
 			// 狭い画面では本文の下に出るので、見える位置まで送る。
 			requestAnimationFrame(() => sideRef.current?.scrollIntoView({ block: "nearest" }));
 		} catch (e) {
@@ -219,6 +224,15 @@ export function PostEditor({
 		} finally {
 			setProofreading(false);
 		}
+	}
+
+	function onImprove(selection: string) {
+		// 右揃えの中の編集は、フォーカスが外れたときに本文へ反映される。
+		if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+		setTimeout(() => {
+			const body = editorRef.current?.getMarkdown();
+			if (body) void requestSuggestions(body, selection);
+		});
 	}
 
 	function dismissSuggestions(done: Suggestion[]) {
@@ -355,6 +369,7 @@ export function PostEditor({
 							editorRef={editorRef}
 							insertCiteRef={insertCiteRef}
 							onPickImage={() => fileInputRef.current?.click()}
+							onImprove={onImprove}
 							onReady={handleEditorReady}
 							markdown={post.body}
 							onChange={(body) => {
@@ -378,6 +393,7 @@ export function PostEditor({
 			<aside ref={sideRef} className="editor-side">
 				{suggestions.length > 0 && (
 					<ProofreadPanel
+						title={suggestionTitle}
 						suggestions={suggestions}
 						onApply={applySuggestions}
 						onDismiss={dismissSuggestions}
@@ -418,7 +434,7 @@ export function PostEditor({
 						type="button"
 						className="ghost-btn"
 						disabled={!editorReady || proofreading || !post.body.trim()}
-						onClick={onProofread}
+						onClick={() => requestSuggestions(post.body)}
 					>
 						{proofreading ? "校正中" : "校正"}
 					</button>
