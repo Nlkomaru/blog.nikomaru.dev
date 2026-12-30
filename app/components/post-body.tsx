@@ -5,8 +5,8 @@ import {
 	type HagakiDirectiveProps,
 	HagakiMarkdown,
 } from "@morinoparty/hagaki/react/mdx";
-import type { ComponentProps } from "react";
 import { citedIds, replaceCites } from "../lib/bibliography";
+import { ARTICLE_COMPONENTS, CITE_HREF } from "./article-elements";
 
 const ADMONITION_LABELS: Record<AdmonitionKind, string> = {
 	note: "メモ",
@@ -29,19 +29,7 @@ function AlignRight({ children }: HagakiDirectiveProps) {
 	return <div className="align-right">{children}</div>;
 }
 
-/** `linkCites` が作ったリンクだけを `[1]` の見た目にする。 */
-function BodyLink({ href, children, ...props }: ComponentProps<"a">) {
-	const cite = href?.startsWith(CITE_HREF);
-	return (
-		<a {...props} href={href} className={cite ? "cite" : undefined}>
-			{cite ? <>[{children}]</> : children}
-		</a>
-	);
-}
-
-const COMPONENTS = { a: BodyLink };
 const DIRECTIVES = { right: AlignRight };
-const CITE_HREF = "#ref-";
 
 /** `<Cite />` を文献一覧へのリンクにする。hagaki は未知の JSX を文字のまま出すため、描画の前に行う。 */
 function linkCites(markdown: string): string {
@@ -73,7 +61,7 @@ export function PostBody({ markdown, articleId, cdnBaseUrl, draft, className }: 
 				<HagakiMarkdown
 					source={linkCites(markdown)}
 					admonition={HagakiAdmonition}
-					components={COMPONENTS}
+					components={ARTICLE_COMPONENTS}
 					directives={DIRECTIVES}
 				/>
 			</HagakiImageConfig>

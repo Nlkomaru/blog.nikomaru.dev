@@ -627,6 +627,24 @@
 	color: var(--color-ink);
 	caret-color: var(--color-focus);
 }
+/* Same spacing as the published post. */
+.page .mdxeditor-root-contenteditable li {
+	margin: 0;
+	& + li {
+		margin-top: 0.3em;
+	}
+}
+.page .mdxeditor-root-contenteditable blockquote {
+	margin: 1.6em 0;
+	border: 0;
+	padding: calc(var(--spacing) * 4) calc(var(--spacing) * 7);
+}
+.page .mdxeditor-root-contenteditable .align-right [class*="_nestedEditor_"] {
+	padding: 0;
+	& > p + p {
+		margin-top: 1.6em;
+	}
+}
 .page .mdxeditor-root-contenteditable [class*="_placeholder_"] {
 	padding: 0;
 	color: var(--color-faint);
