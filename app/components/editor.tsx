@@ -18,6 +18,8 @@ export interface EditorProps {
 	insertCiteRef: RefObject<((id: string) => void) | null>;
 	/** 画像ファイルの選択を開く。選んだ画像は PostEditor が挿入する。 */
 	onPickImage: () => void;
+	/** 選んだ文字を読みやすくする案を求める。 */
+	onImprove: (selection: string) => void;
 	/** エディタのマウント完了時に呼ばれるコールバック */
 	onReady?: () => void;
 	/** エディタ内のエラー通知 */
@@ -32,6 +34,7 @@ export function Editor({
 	onReady,
 	insertCiteRef,
 	onPickImage,
+	onImprove,
 	imagePreviewUrlFor,
 	onImagePreview,
 	...props
@@ -49,7 +52,7 @@ export function Editor({
 		citePlugin({ insertRef: insertCiteRef }),
 		imageMenuPlugin(),
 		imageDragPlugin(),
-		textMenuPlugin({ onPickImage }),
+		textMenuPlugin({ onPickImage, onImprove }),
 		blockGapPlugin(),
 	]);
 

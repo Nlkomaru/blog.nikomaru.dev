@@ -46,6 +46,20 @@ export function usableSuggestions(body: string, suggestions: Suggestion[]): Sugg
 		.map(({ suggestion }) => suggestion);
 }
 
+/** 記号と空白を除き、Markdown と画面上の文字を比べられるようにする。 */
+const plainText = (text: string) =>
+	text.replace(/<\/?[A-Za-z][^>]*>|\]\([^)]*\)|^\s*\d+\.\s|[\s*_~`>#[\]\\|+-]/gm, "");
+
+/** 選択した文字の中だけを、行の構成を変えずに直す提案を返す。 */
+export function suggestionsWithin(selection: string, suggestions: Suggestion[]): Suggestion[] {
+	const selected = plainText(selection);
+	return suggestions.filter(
+		({ before, after }) =>
+			selected.includes(plainText(before)) &&
+			before.split("\n").length === after.split("\n").length,
+	);
+}
+
 /** 提案を本文に当てる。校正後の編集で対象が見つからなくなっていれば `null`。 */
 export function applySuggestion(body: string, { before, after }: Suggestion): string | null {
 	// 置換文字列の `$&` などを解釈させないため、関数で渡す。

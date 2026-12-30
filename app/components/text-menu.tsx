@@ -1,4 +1,5 @@
 import {
+	activeEditor$,
 	addComposerChild$,
 	applyFormat$,
 	currentFormat$,
@@ -12,6 +13,11 @@ import { useCellValue, useRealm } from "@mdxeditor/gurx";
 import { useEffect, useRef, useState } from "react";
 import { alignRight, toggleHeading, toggleQuote, unalignRight } from "./editor-blocks";
 import { FloatingMenu, MenuButton } from "./floating-menu";
+
+interface TextMenuParams {
+	onPickImage: () => void;
+	onImprove: (selection: string) => void;
+}
 
 interface Target {
 	/** 文字を選択しているか、空の行にカーソルがあるか。 */
@@ -35,7 +41,7 @@ function findTarget(root: HTMLElement | null | undefined): Target | null {
 	return empty ? { kind: "empty", element } : null;
 }
 
-function TextMenu({ onPickImage }: { onPickImage: () => void }) {
+function TextMenu({ onPickImage, onImprove }: TextMenuParams) {
 	const realm = useRealm();
 	const format = useCellValue(currentFormat$);
 	const [target, setTarget] = useState<Target | null>(null);
@@ -173,14 +179,24 @@ function TextMenu({ onPickImage }: { onPickImage: () => void }) {
 			<MenuButton onClick={() => realm.pub(openLinkEditDialog$)}>リンク</MenuButton>
 			<span aria-hidden="true" className="menu-separator" />
 			{blocks}
+			<span aria-hidden="true" className="menu-separator" />
+			<MenuButton
+				onClick={() => {
+					const selection = realm
+						.getValue(activeEditor$)
+						?.read(() => lexical.$getSelection()?.getTextContent());
+					if (selection?.trim()) onImprove(selection);
+				}}
+			>
+				改善
+			</MenuButton>
 		</FloatingMenu>
 	);
 }
 
 /** 文字を選ぶと書式のメニュー、空の行ではブロックを足すボタンを出す。 */
-export const textMenuPlugin = realmPlugin<{ onPickImage: () => void }>({
+export const textMenuPlugin = realmPlugin<TextMenuParams>({
 	init(realm, params) {
-		const onPickImage = params?.onPickImage ?? (() => {});
-		realm.pub(addComposerChild$, () => <TextMenu onPickImage={onPickImage} />);
+		if (params) realm.pub(addComposerChild$, () => <TextMenu {...params} />);
 	},
 });

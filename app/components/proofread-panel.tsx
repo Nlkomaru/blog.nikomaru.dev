@@ -1,18 +1,20 @@
 import { type Suggestion, suggestionDiff } from "../lib/proofread";
 
 interface ProofreadPanelProps {
+	/** 「校正」か「改善」。 */
+	title: string;
 	suggestions: Suggestion[];
 	onApply: (suggestions: Suggestion[]) => void;
 	onDismiss: (suggestions: Suggestion[]) => void;
 }
 
-/** 校正の提案。1 件ずつ、またはまとめて本文に反映する。 */
-export function ProofreadPanel({ suggestions, onApply, onDismiss }: ProofreadPanelProps) {
+/** 校正や改善の提案。1 件ずつ、またはまとめて本文に反映する。 */
+export function ProofreadPanel({ title, suggestions, onApply, onDismiss }: ProofreadPanelProps) {
 	return (
 		<section aria-labelledby="proofread-panel">
 			<div className="flex items-center">
 				<h2 id="proofread-panel" className="mr-auto text-sm font-bold text-sub">
-					校正 {suggestions.length}件
+					{title} {suggestions.length}件
 				</h2>
 				<button type="button" className="ghost-btn px-2" onClick={() => onDismiss(suggestions)}>
 					閉じる
