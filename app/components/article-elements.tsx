@@ -3,13 +3,10 @@ import {
 	Children,
 	type ComponentProps,
 	createElement,
-	Fragment,
 	isValidElement,
-	type JSX,
 	type ReactNode,
 } from "react";
 import { ImageFigure } from "./image-figure";
-import { phrases } from "./phrases";
 import { Zoomable } from "./zoomable";
 
 /** 文献一覧の項目へのリンク。後ろに文献の id が付く。 */
@@ -25,7 +22,7 @@ function BodyLink({ href, children, ...props }: ComponentProps<"a">) {
 	);
 }
 
-const breaking = (tag: keyof JSX.IntrinsicElements) =>
+const breaking = (tag: "p" | "li" | "strong" | "em" | "del") =>
 	function Breaking({ children, ...props }: { children?: ReactNode }) {
 		return createElement(tag, props, withBreaks(children));
 	};
@@ -58,14 +55,6 @@ export const ARTICLE_COMPONENTS = {
 	a: BodyLink,
 	p: breaking("p"),
 	li: breaking("li"),
-	h1: breaking("h1"),
-	h2: breaking("h2"),
-	h3: breaking("h3"),
-	h4: breaking("h4"),
-	h5: breaking("h5"),
-	h6: breaking("h6"),
-	td: breaking("td"),
-	th: breaking("th"),
 	strong,
 	em,
 	del,
@@ -75,7 +64,7 @@ const INLINE = new Set<unknown>([BodyLink, strong, em, del, "code", "input", "su
 
 /**
  * 段落の中の改行を `<br>` にする。エディタは改行を `\n` のまま保存し、改行として見せるが、
- * Markdown の仕様では空白になるため、記事の見た目をエディタにそろえる。行の中は文節で折り返す。
+ * Markdown の仕様では空白になるため、記事の見た目をエディタにそろえる。
  */
 function withBreaks(children: ReactNode): ReactNode {
 	const nodes = Children.toArray(children);
@@ -87,9 +76,6 @@ function withBreaks(children: ReactNode): ReactNode {
 		if (node === "\n" && !(isInline(nodes[i - 1]) && isInline(nodes[i + 1]))) return [node];
 		return node
 			.split("\n")
-			.flatMap((line, n) => [
-				...(n === 0 ? [] : [<br key={`br-${i}-${n}`} />]),
-				<Fragment key={`line-${i}-${n}`}>{phrases(line)}</Fragment>,
-			]);
+			.flatMap((line, n) => (n === 0 ? [line] : [<br key={`br-${i}-${n}`} />, line]));
 	});
 }
