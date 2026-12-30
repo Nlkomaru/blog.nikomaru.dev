@@ -27,11 +27,11 @@ import {
 } from "react";
 import { FetchError, fetch } from "void/client";
 import { routeUrl } from "void/routes";
-import { citedIds, parseBibtex, type Reference, replaceCites } from "../lib/bibliography";
+import { changeCitedId, citedIds, parseBibtex, type Reference } from "../lib/bibliography";
 import { isDateOnly, toJstDateOnly } from "../lib/format-date";
 import { applySuggestion, type Suggestion } from "../lib/proofread";
 import { collectNewImages, handleInsertImage } from "../lib/post-editor-images";
-import { CitedIdsContext } from "./cited-ids";
+import { CitedIdsContext, ReferencesContext } from "./cited-ids";
 import { DatePicker } from "./date-picker";
 import { PostActions } from "./post-actions";
 import { ProofreadPanel } from "./proofread-panel";
@@ -170,7 +170,7 @@ export function PostEditor({
 		]);
 	}
 
-	/** 文献の原文を編集する。id が変わった場合は本文の `<Cite />` も更新する。 */
+	/** 文献の原文を編集する。id が変わった場合は本文の引用も更新する。 */
 	function updateReference(previousId: string, updated: Reference) {
 		setReferences((current) => {
 			const replaced = current.map((reference) =>
@@ -179,11 +179,7 @@ export function PostEditor({
 			return [...new Map(replaced.map(({ id, bibtex }) => [id, { id, bibtex }] as const)).values()];
 		});
 		if (previousId !== updated.id && cited.includes(previousId)) {
-			replaceBody(
-				replaceCites(post.body, (cite, source) =>
-					cite === previousId ? `<Cite id="${updated.id}" />` : source,
-				),
-			);
+			replaceBody(changeCitedId(post.body, previousId, updated.id));
 		}
 	}
 
@@ -259,8 +255,7 @@ export function PostEditor({
 	function removeReference(id: string) {
 		if (cited.includes(id)) {
 			if (!window.confirm("本文中の引用も一緒に消えます。この文献を削除しますか？")) return;
-			const body = replaceCites(post.body, (cite, source) => (cite === id ? "" : source));
-			replaceBody(body);
+			replaceBody(changeCitedId(post.body, id, null));
 		}
 		setReferences((current) => current.filter((reference) => reference.id !== id));
 	}
@@ -365,28 +360,30 @@ export function PostEditor({
 			>
 				<Suspense fallback={<p className="text-sub">エディタを読み込んでいます</p>}>
 					<CitedIdsContext value={cited}>
-						<Editor
-							editorRef={editorRef}
-							insertCiteRef={insertCiteRef}
-							onPickImage={() => fileInputRef.current?.click()}
-							onImprove={onImprove}
-							onReady={handleEditorReady}
-							markdown={post.body}
-							onChange={(body) => {
-								// 本文から消えた失敗画像を回収し、保存ボタンが永久に無効化されるのを防ぐ。
-								sweepOrphanedErrors(body);
-								updatePost({ body });
-							}}
-							onError={(e) =>
-								setStatus({ error: true, message: e instanceof Error ? e.message : String(e) })
-							}
-							// 未コミットの画像はメモリ上の object URL、コミット済みは下書きでも読める認証付き API。
-							imagePreviewUrlFor={(id) =>
-								getPending(id)?.previewUrl ??
-								`/api/posts/image?uuid=${encodeURIComponent(post.uuid)}&id=${encodeURIComponent(id)}`
-							}
-							onImagePreview={async (src) => resolveCdnUrl(src, cdnBaseUrl)}
-						/>
+						<ReferencesContext value={references}>
+							<Editor
+								editorRef={editorRef}
+								insertCiteRef={insertCiteRef}
+								onPickImage={() => fileInputRef.current?.click()}
+								onImprove={onImprove}
+								onReady={handleEditorReady}
+								markdown={post.body}
+								onChange={(body) => {
+									// 本文から消えた失敗画像を回収し、保存ボタンが永久に無効化されるのを防ぐ。
+									sweepOrphanedErrors(body);
+									updatePost({ body });
+								}}
+								onError={(e) =>
+									setStatus({ error: true, message: e instanceof Error ? e.message : String(e) })
+								}
+								// 未コミットの画像はメモリ上の object URL、コミット済みは下書きでも読める認証付き API。
+								imagePreviewUrlFor={(id) =>
+									getPending(id)?.previewUrl ??
+									`/api/posts/image?uuid=${encodeURIComponent(post.uuid)}&id=${encodeURIComponent(id)}`
+								}
+								onImagePreview={async (src) => resolveCdnUrl(src, cdnBaseUrl)}
+							/>
+						</ReferencesContext>
 					</CitedIdsContext>
 				</Suspense>
 			</div>

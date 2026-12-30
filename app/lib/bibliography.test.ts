@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vite-plus/test";
 import {
+	changeCitedId,
 	citedIds,
 	isReferenceId,
 	parseBibtex,
@@ -96,4 +97,22 @@ test("isReferenceId rejects anything that could leave the directory", () => {
 	for (const id of ["", ".", "..", ".hidden", "a/b", "a\\b", "あ", null]) {
 		expect(isReferenceId(id)).toBe(false);
 	}
+});
+
+describe("image citations", () => {
+	const body =
+		'<Image imageId="x" alt="a > b" cite="b" size="small" />\n\n本文<Cite id="a" /><Cite id="b" />';
+
+	test("are numbered together with the ones in the text", () => {
+		expect(citedIds(body)).toEqual(["b", "a"]);
+	});
+
+	test("follow a renamed or removed reference", () => {
+		expect(changeCitedId(body, "b", "c")).toBe(
+			'<Image imageId="x" alt="a > b" cite="c" size="small" />\n\n本文<Cite id="a" /><Cite id="c" />',
+		);
+		expect(changeCitedId(body, "b", null)).toBe(
+			'<Image imageId="x" alt="a > b" size="small" />\n\n本文<Cite id="a" />',
+		);
+	});
 });

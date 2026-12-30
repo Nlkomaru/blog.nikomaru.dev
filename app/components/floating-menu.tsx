@@ -66,7 +66,7 @@ export function FloatingMenu({
 			className={`floating-menu ${className}`}
 			// 本文の選択を保ったまま操作できるようにする。
 			onMouseDown={(e) => {
-				if (!(e.target instanceof HTMLInputElement)) e.preventDefault();
+				if (!(e.target as Element).closest("input, select")) e.preventDefault();
 			}}
 		>
 			{children}

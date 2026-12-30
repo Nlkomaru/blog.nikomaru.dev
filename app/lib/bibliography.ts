@@ -1,4 +1,4 @@
-/** 記事の `reference/<id>.bib` 1 件。本文からは `<Cite id="<id>" />` で引用する。 */
+/** 記事の `reference/<id>.bib` 1 件。本文からは `<Cite id="<id>" />`、画像からは `<Image cite="<id>" />` で引用する。 */
 export interface Reference {
 	id: string;
 	/** 貼り付けられた BibTeX エントリの原文。 */
@@ -25,9 +25,10 @@ export interface ReferenceSummary {
 // ファイル名と HTML の id になる。先頭のドットは許さない。
 const REFERENCE_ID = /^[\w-][\w.-]*$/;
 const CITE = /<Cite\s+id="([\w.-]+)"\s*\/>/;
-// コードの中に書かれた <Cite /> は引用として扱わない。
+const IMAGE_CITE = /(<Image\b(?:"[^"]*"|[^">])*?)\scite="([\w.-]+)"/;
+// コードの中に書かれたものは引用として扱わない。
 const CODE_OR_CITE = new RegExp(
-	`(\`\`\`[\\s\\S]*?\`\`\`|~~~[\\s\\S]*?~~~|\`[^\`\\n]*\`)|${CITE.source}`,
+	`(\`\`\`[\\s\\S]*?\`\`\`|~~~[\\s\\S]*?~~~|\`[^\`\\n]*\`)|${CITE.source}|${IMAGE_CITE.source}`,
 	"g",
 );
 
@@ -37,7 +38,7 @@ export function isReferenceId(value: unknown): value is string {
 
 /** 本文で引用している文献の id を、最初に出てくる順に返す。添字 + 1 が文献番号になる。 */
 export function citedIds(body: string): string[] {
-	const ids = [...body.matchAll(CODE_OR_CITE)].flatMap((match) => match[2] ?? []);
+	const ids = [...body.matchAll(CODE_OR_CITE)].flatMap((match) => match[2] ?? match[4] ?? []);
 	return [...new Set(ids)];
 }
 
@@ -45,6 +46,18 @@ export function citedIds(body: string): string[] {
 export function replaceCites(body: string, replace: (id: string, cite: string) => string): string {
 	return body.replace(CODE_OR_CITE, (match: string, code?: string, id?: string) =>
 		code === undefined && id ? replace(id, match) : match,
+	);
+}
+
+/** 本文と画像の引用を、別の文献に付け替える。`to` が `null` なら引用を消す。 */
+export function changeCitedId(body: string, from: string, to: string | null): string {
+	return body.replace(
+		CODE_OR_CITE,
+		(match: string, _code?: string, id?: string, image?: string, imageId?: string) => {
+			if (id === from) return to === null ? "" : `<Cite id="${to}" />`;
+			if (imageId === from) return to === null ? `${image}` : `${image} cite="${to}"`;
+			return match;
+		},
 	);
 }
 

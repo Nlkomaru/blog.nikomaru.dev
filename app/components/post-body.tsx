@@ -8,6 +8,7 @@ import {
 import { ALIGNMENTS, type Alignment } from "../lib/alignments";
 import { citedIds, replaceCites } from "../lib/bibliography";
 import { ARTICLE_COMPONENTS, CITE_HREF } from "./article-elements";
+import { CitedIdsContext } from "./cited-ids";
 
 const ADMONITION_LABELS: Record<AdmonitionKind, string> = {
 	note: "メモ",
@@ -38,8 +39,7 @@ const aligned = (name: Alignment) =>
 const DIRECTIVES = Object.fromEntries(ALIGNMENTS.map(({ name }) => [name, aligned(name)]));
 
 /** `<Cite />` を文献一覧へのリンクにする。hagaki は未知の JSX を文字のまま出すため、描画の前に行う。 */
-function linkCites(markdown: string): string {
-	const ids = citedIds(markdown);
+function linkCites(markdown: string, ids: string[]): string {
 	return replaceCites(markdown, (id) => `[${ids.indexOf(id) + 1}](${CITE_HREF}${id})`);
 }
 
@@ -57,6 +57,7 @@ export interface PostBodyProps {
 }
 
 export function PostBody({ markdown, articleId, cdnBaseUrl, draft, className }: PostBodyProps) {
+	const ids = citedIds(markdown);
 	return (
 		<div className={className}>
 			<HagakiImageConfig
@@ -64,12 +65,14 @@ export function PostBody({ markdown, articleId, cdnBaseUrl, draft, className }: 
 				cdnBaseUrl={cdnBaseUrl}
 				urlFor={draft ? draftImageUrl : undefined}
 			>
-				<HagakiMarkdown
-					source={linkCites(markdown)}
-					admonition={HagakiAdmonition}
-					components={ARTICLE_COMPONENTS}
-					directives={DIRECTIVES}
-				/>
+				<CitedIdsContext value={ids}>
+					<HagakiMarkdown
+						source={linkCites(markdown, ids)}
+						admonition={HagakiAdmonition}
+						components={ARTICLE_COMPONENTS}
+						directives={DIRECTIVES}
+					/>
+				</CitedIdsContext>
 			</HagakiImageConfig>
 		</div>
 	);

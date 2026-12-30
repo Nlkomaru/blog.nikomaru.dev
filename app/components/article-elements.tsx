@@ -6,6 +6,7 @@ import {
 	isValidElement,
 	type ReactNode,
 } from "react";
+import { ImageFigure } from "./image-figure";
 
 /** 文献一覧の項目へのリンク。後ろに文献の id が付く。 */
 export const CITE_HREF = "#ref-";
@@ -29,9 +30,20 @@ const strong = breaking("strong");
 const em = breaking("em");
 const del = breaking("del");
 
-/** ポラロイドの余白に、画像の説明を出す。 */
 function ArticleImage(props: HagakiImageProps) {
-	return <Image {...props} extra={{ ...props.extra, caption: props.alt ?? "" }} />;
+	return (
+		<ImageFigure
+			alt={props.alt ?? ""}
+			attributes={props.extra ?? {}}
+			renderCite={(id, number) => (
+				<a href={CITE_HREF + id} className="cite">
+					{number}
+				</a>
+			)}
+		>
+			<Image {...props} />
+		</ImageFigure>
+	);
 }
 
 /** `HagakiMarkdown` に渡す、記事本文の要素。 */
