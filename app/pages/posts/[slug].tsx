@@ -1,9 +1,11 @@
 import { Link, useShared } from "@void/react";
 import { useState } from "react";
 import { routeUrl } from "void/routes";
+import { Citation } from "~/components/citation";
 import { PostActions } from "~/components/post-actions";
 import { PostBody } from "~/components/post-body";
 import { RelatedPosts } from "~/components/related-posts";
+import { toBibtex } from "../../lib/bibtex";
 import { formatDate } from "../../lib/format-date";
 import type { Props } from "./[slug].server";
 
@@ -51,6 +53,7 @@ export default function PostPage(post: Props) {
 				className="article"
 			/>
 			<RelatedPosts graph={post.related} cdnBaseUrl={post.cdnBaseUrl} />
+			<Citation bibtex={toBibtex(post)} />
 		</article>
 	);
 }
