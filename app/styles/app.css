@@ -399,7 +399,7 @@
 	.menu-input {
 		@apply h-8 w-full min-w-0 rounded-lg bg-wash px-2 text-xs placeholder:text-faint;
 	}
-	.image-editor[data-open] [data-hagaki-img] {
+	.image-editor[data-open] .image-figure {
 		outline: 2px solid var(--color-accent);
 		outline-offset: 3px;
 	}
@@ -538,44 +538,53 @@
 			cursor: grabbing;
 		}
 		/* Image styles: one rule per value in app/lib/image-styles.ts. */
-		& [data-size="small"] {
-			max-width: min(100%, max(40%, 11rem)) !important;
+		& .image-figure {
+			display: block;
+			width: fit-content;
+			max-width: 100%;
+			margin: 1.6em auto;
+			& [data-hagaki-img] {
+				margin: 0 auto;
+			}
+			&[data-size="small"] {
+				max-width: min(100%, max(40%, 11rem));
+			}
+			&[data-size="medium"] {
+				max-width: min(100%, max(65%, 16rem));
+			}
+			&[data-frame="polaroid"] {
+				padding: 10px 10px 12px;
+				border-radius: 3px;
+				background: var(--color-paper);
+				rotate: -2deg;
+				box-shadow:
+					0 0 0 1px var(--color-rule),
+					0 8px 20px -8px rgb(29 37 44 / 0.3);
+				& [data-hagaki-img] {
+					border-radius: 1px !important;
+				}
+				& .image-caption {
+					min-height: 2.6em;
+				}
+			}
 		}
-		& [data-size="medium"] {
-			max-width: min(100%, max(65%, 16rem)) !important;
+		& .image-caption {
+			@apply block pt-2.5 text-center text-[0.82em] leading-normal text-sub;
+			/* Wrap to the image's width instead of widening the figure. */
+			width: 0;
+			min-width: 100%;
+			& .cite {
+				@apply ml-1;
+			}
 		}
-		& [data-frame="border"] {
+		& [data-hagaki-img][data-frame="border"] {
 			border: 6px solid var(--color-paper);
 			aspect-ratio: auto !important;
 			box-shadow:
 				0 0 0 1px var(--color-rule),
 				0 4px 14px -4px rgb(29 37 44 / 0.22);
 		}
-		& [data-frame="polaroid"] {
-			padding: 10px 10px 12px;
-			border-radius: 3px !important;
-			background: var(--color-paper) !important;
-			aspect-ratio: auto !important;
-			line-height: 1.5 !important;
-			text-align: center;
-			rotate: -2deg;
-			box-shadow:
-				0 0 0 1px var(--color-rule),
-				0 8px 20px -8px rgb(29 37 44 / 0.3);
-			& img {
-				border-radius: 1px;
-			}
-			/* The blurred placeholder would cover the margins. */
-			& img[aria-hidden] {
-				display: none;
-			}
-			&::after {
-				@apply block pt-2.5 text-[0.82em] text-sub;
-				min-height: 2.6em;
-				content: attr(data-caption);
-			}
-		}
-		& [data-frame="circle"] {
+		& [data-hagaki-img][data-frame="circle"] {
 			border-radius: 50% !important;
 			aspect-ratio: 1 !important;
 			& img {

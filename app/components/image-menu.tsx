@@ -6,9 +6,12 @@ import {
 	useLexicalNodeRemove,
 	useMdastNodeUpdater,
 } from "@mdxeditor/editor";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { summarizeReference } from "../lib/bibliography";
 import { IMAGE_STYLES } from "../lib/image-styles";
+import { ReferencesContext } from "./cited-ids";
 import { FloatingMenu, MenuButton } from "./floating-menu";
+import { ImageFigure } from "./image-figure";
 
 interface StyledImageDescriptor extends JsxComponentDescriptor {
 	/** hagaki の、画像を描く部品。 */
@@ -23,9 +26,11 @@ function readAttribute(attributes: Attributes, name: string): string {
 }
 
 function writeAttribute(attributes: Attributes, name: string, value: string): Attributes {
-	const rest = attributes.filter((a) => a.type !== "mdxJsxAttribute" || a.name !== name);
+	const at = attributes.findIndex((a) => a.type === "mdxJsxAttribute" && a.name === name);
 	// alt は空でも残す。
-	return value || name === "alt" ? [...rest, { type: "mdxJsxAttribute", name, value }] : rest;
+	const written: Attributes =
+		value || name === "alt" ? [{ type: "mdxJsxAttribute", name, value }] : [];
+	return at < 0 ? [...attributes, ...written] : attributes.toSpliced(at, 1, ...written);
 }
 
 /** 画像をクリックすると、大きさや見た目を選ぶメニューを出す。 */
@@ -36,13 +41,22 @@ function ImageEditor({ mdastNode, descriptor }: JsxEditorProps) {
 	const ref = useRef<HTMLDivElement | null>(null);
 	const altRef = useRef<HTMLInputElement | null>(null);
 	const [open, setOpen] = useState(false);
+	const references = useContext(ReferencesContext);
 	const { attributes } = mdastNode;
 	const alt = readAttribute(attributes, "alt");
-	const set = (name: string, value: string) =>
-		update({ attributes: writeAttribute(attributes, name, value) });
+	const latest = useRef(attributes);
+	useLayoutEffect(() => {
+		latest.current = attributes;
+	}, [attributes]);
+	const typedAlt = () => altRef.current?.value.trim() ?? readAttribute(latest.current, "alt");
+	// 入力中の説明も一緒に書く。更新の途中でフォーカスが外れると、説明の保存が割り込んで、
+	// 画面と Markdown が食い違う。
+	const set = (name: string, value: string) => {
+		latest.current = writeAttribute(writeAttribute(latest.current, "alt", typedAlt()), name, value);
+		update({ attributes: latest.current });
+	};
 	const saveAlt = () => {
-		const value = altRef.current?.value.trim();
-		if (value !== undefined && value !== alt) set("alt", value);
+		if (typedAlt() !== readAttribute(latest.current, "alt")) set("alt", typedAlt());
 	};
 
 	useEffect(() => {
@@ -71,18 +85,29 @@ function ImageEditor({ mdastNode, descriptor }: JsxEditorProps) {
 	return (
 		<div ref={ref} className="image-editor" data-open={open || undefined}>
 			{/* 画像の余白ではなく、画像そのものを押したときだけ開く。 */}
-			<div onClick={(e) => (e.target as Element).closest("[data-hagaki-img]") && setOpen(true)}>
-				<Base
-					descriptor={descriptor}
-					// ポラロイドの余白に出す文字。記事では ArticleImage が同じことをする。
-					mdastNode={{ ...mdastNode, attributes: writeAttribute(attributes, "caption", alt) }}
-				/>
+			<div onClick={(e) => (e.target as Element).closest(".image-figure") && setOpen(true)}>
+				<ImageFigure
+					alt={alt}
+					attributes={Object.fromEntries(
+						["size", "frame", "cite"].map((name) => [
+							name,
+							readAttribute(attributes, name) || undefined,
+						]),
+					)}
+					renderCite={(id, number) => (
+						<span className="cite" title={id}>
+							{number}
+						</span>
+					)}
+				>
+					<Base descriptor={descriptor} mdastNode={mdastNode} />
+				</ImageFigure>
 			</div>
 			{open && (
 				<FloatingMenu
 					label="画像の見た目"
 					className="flex-col items-stretch"
-					getAnchor={() => ref.current?.querySelector("[data-hagaki-img]")?.getBoundingClientRect()}
+					getAnchor={() => ref.current?.querySelector(".image-figure")?.getBoundingClientRect()}
 				>
 					{IMAGE_STYLES.map(({ name, label, options }) => (
 						<div key={name} role="group" aria-label={label} className="flex items-center">
@@ -100,6 +125,23 @@ function ImageEditor({ mdastNode, descriptor }: JsxEditorProps) {
 							))}
 						</div>
 					))}
+					{references.length > 0 && (
+						<label className="flex items-center">
+							<span className="w-12 shrink-0 pl-2 text-xs text-sub">出典</span>
+							<select
+								className="menu-input max-w-64"
+								value={readAttribute(attributes, "cite")}
+								onChange={(e) => set("cite", e.target.value)}
+							>
+								<option value="">なし</option>
+								{references.map((reference) => (
+									<option key={reference.id} value={reference.id}>
+										{summarizeReference(reference).title}
+									</option>
+								))}
+							</select>
+						</label>
+					)}
 					<div className="flex items-center">
 						<label className="flex flex-1 items-center">
 							<span className="w-12 shrink-0 pl-2 text-xs text-sub">説明</span>
