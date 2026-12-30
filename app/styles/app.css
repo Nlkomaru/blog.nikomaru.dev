@@ -382,7 +382,7 @@
 		}
 	}
 	.floating-menu {
-		@apply absolute z-30 flex max-w-[calc(100vw-1rem)] flex-wrap items-center gap-0.5 rounded-xl border border-ink/10 bg-paper p-1 shadow-[0_10px_30px_-10px_rgb(29_37_44_/_0.25)];
+		@apply absolute z-30 flex w-max max-w-[calc(100vw-1rem)] flex-wrap items-center gap-0.5 rounded-xl border border-ink/10 bg-paper p-1 shadow-[0_10px_30px_-10px_rgb(29_37_44_/_0.25)];
 	}
 	.floating-plus {
 		@apply rounded-full border-transparent p-0 shadow-none;

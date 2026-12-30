@@ -40,7 +40,8 @@ export function FloatingMenu({
 			const above = fitsAbove && (side === "above" || !fitsBelow);
 			const beside = above ? anchor.top - height - GAP : anchor.bottom + GAP;
 			const top = side === "over" ? anchor.top : beside;
-			const limit = document.documentElement.clientWidth - width - GAP;
+			// html の幅には、scrollbar-gutter で空けた分も含まれる。
+			const limit = document.body.clientWidth - width - GAP;
 			const start = align === "start" ? anchor.left : anchor.left + (anchor.width - width) / 2;
 			const left = Math.max(GAP, Math.min(start, limit));
 			menu.style.top = `${top + window.scrollY}px`;
