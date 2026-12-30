@@ -3,15 +3,13 @@ import {
 	addComposerChild$,
 	applyFormat$,
 	currentFormat$,
-	insertThematicBreak$,
 	lexical,
-	openLinkEditDialog$,
 	realmPlugin,
 	rootEditor$,
 } from "@mdxeditor/editor";
 import { useCellValue, useRealm } from "@mdxeditor/gurx";
 import { useEffect, useRef, useState } from "react";
-import { alignRight, toggleHeading, toggleQuote, unalignRight } from "./editor-blocks";
+import { alignRight, unalignRight } from "./editor-blocks";
 import { FloatingMenu, MenuButton } from "./floating-menu";
 
 interface TextMenuParams {
@@ -89,27 +87,13 @@ function TextMenu({ onPickImage, onImprove }: TextMenuParams) {
 
 	if (!target) return null;
 	const aligned = target.element.closest(".align-right");
-	const blocks = (
-		<>
-			<MenuButton
-				pressed={Boolean(target.element.closest("h1, h2, h3, h4, h5, h6"))}
-				onClick={() => toggleHeading(realm)}
-			>
-				見出し
-			</MenuButton>
-			<MenuButton
-				pressed={Boolean(target.element.closest("blockquote"))}
-				onClick={() => toggleQuote(realm)}
-			>
-				引用
-			</MenuButton>
-			<MenuButton
-				pressed={Boolean(aligned)}
-				onClick={() => (aligned ? unalignRight(realm, aligned) : alignRight(realm))}
-			>
-				右揃え
-			</MenuButton>
-		</>
+	const alignButton = (
+		<MenuButton
+			pressed={Boolean(aligned)}
+			onClick={() => (aligned ? unalignRight(realm, aligned) : alignRight(realm))}
+		>
+			右揃え
+		</MenuButton>
 	);
 
 	if (target.kind === "empty") {
@@ -132,8 +116,7 @@ function TextMenu({ onPickImage, onImprove }: TextMenuParams) {
 				{open ? (
 					<>
 						<MenuButton onClick={onPickImage}>画像</MenuButton>
-						{blocks}
-						<MenuButton onClick={() => realm.pub(insertThematicBreak$)}>区切り</MenuButton>
+						{alignButton}
 					</>
 				) : (
 					<MenuButton aria-label="ブロックを追加" onClick={() => setOpen(true)}>
@@ -156,30 +139,13 @@ function TextMenu({ onPickImage, onImprove }: TextMenuParams) {
 			}}
 		>
 			<MenuButton
-				aria-label="太字"
-				pressed={(format & lexical.IS_BOLD) !== 0}
-				onClick={() => realm.pub(applyFormat$, "bold")}
-			>
-				<b>B</b>
-			</MenuButton>
-			<MenuButton
-				aria-label="斜体"
-				pressed={(format & lexical.IS_ITALIC) !== 0}
-				onClick={() => realm.pub(applyFormat$, "italic")}
-			>
-				<i className="font-serif">I</i>
-			</MenuButton>
-			<MenuButton
 				aria-label="打ち消し線"
 				pressed={(format & lexical.IS_STRIKETHROUGH) !== 0}
 				onClick={() => realm.pub(applyFormat$, "strikethrough")}
 			>
 				<s>S</s>
 			</MenuButton>
-			<MenuButton onClick={() => realm.pub(openLinkEditDialog$)}>リンク</MenuButton>
-			<span aria-hidden="true" className="menu-separator" />
-			{blocks}
-			<span aria-hidden="true" className="menu-separator" />
+			{alignButton}
 			<MenuButton
 				onClick={() => {
 					const selection = realm
@@ -194,7 +160,10 @@ function TextMenu({ onPickImage, onImprove }: TextMenuParams) {
 	);
 }
 
-/** 文字を選ぶと書式のメニュー、空の行ではブロックを足すボタンを出す。 */
+/**
+ * 文字を選ぶと書式のメニュー、空の行ではブロックを足すボタンを出す。
+ * ショートカットや Markdown の記号でできる操作（太字、見出し、引用、リンクなど）は載せない。
+ */
 export const textMenuPlugin = realmPlugin<TextMenuParams>({
 	init(realm, params) {
 		if (params) realm.pub(addComposerChild$, () => <TextMenu {...params} />);

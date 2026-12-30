@@ -14,12 +14,10 @@ type Editor = lexical.LexicalEditor;
 
 const isQuote = (node: lexical.LexicalNode | null) => node?.getType() === "quote";
 
-/** 見出しと引用のクラスは MDXEditor が公開していないため、登録済みのものを使う。 */
-function $create(editor: Editor, type: "heading" | "quote", tag?: string): lexical.ElementNode {
-	const Klass = editor._nodes.get(type)?.klass as unknown as new (
-		tag?: string,
-	) => lexical.ElementNode;
-	return lexical.$applyNodeReplacement(new Klass(tag));
+/** 引用のクラスは MDXEditor が公開していないため、登録済みのものを使う。 */
+function $createQuote(editor: Editor): lexical.ElementNode {
+	const Klass = editor._nodes.get("quote")?.klass as unknown as new () => lexical.ElementNode;
+	return lexical.$applyNodeReplacement(new Klass());
 }
 
 /** `> ` で作った引用は文字を直接持つので、段落で包んでそろえる。 */
@@ -74,32 +72,12 @@ function updateActive(realm: Realm, change: (editor: Editor) => void) {
 	editor?.update(() => change(editor));
 }
 
-export function toggleHeading(realm: Realm) {
-	updateActive(realm, (editor) => {
-		const blocks = $selectedBlocks().filter(
-			(block) => ["paragraph", "heading"].includes(block.getType()) && !isQuote(block.getParent()),
-		);
-		const off = blocks.every((block) => block.getType() === "heading");
-		for (const block of blocks) {
-			block.replace(off ? lexical.$createParagraphNode() : $create(editor, "heading", "h2"), true);
-		}
-	});
-}
-
-export function toggleQuote(realm: Realm) {
-	updateActive(realm, (editor) => {
-		const blocks = $selectedBlocks();
-		const quotes = new Set(blocks.map((block) => block.getParent()).filter(isQuote));
-		if (quotes.size > 0) {
-			for (const quote of quotes) {
-				for (const child of quote?.getChildren() ?? []) quote?.insertBefore(child);
-				quote?.remove();
-			}
-			return;
-		}
-		const quote = $create(editor, "quote");
-		blocks[0]?.insertBefore(quote);
-		quote.append(...blocks);
+/** 中のエディタは少し遅れて描画されるため、現れるのを待ってからフォーカスを移す。 */
+function focusNested(editor: Editor, key: string, frames = 30) {
+	requestAnimationFrame(() => {
+		const nested = editor.getElementByKey(key)?.querySelector<HTMLElement>("[contenteditable]");
+		if (nested) nested.focus();
+		else if (frames > 0) focusNested(editor, key, frames - 1);
 	});
 }
 
@@ -109,7 +87,7 @@ export function alignRight(realm: Realm) {
 		const blocks = $selectedBlocks();
 		if (!blocks[0]) return;
 		// 選んだブロックだけを Markdown の木に変換するため、いったん仮の入れ物に集める。
-		const container = $create(editor, "quote");
+		const container = $createQuote(editor);
 		blocks[0].insertBefore(container);
 		container.append(...blocks);
 		const { children } = exportLexicalTreeToMdast({
@@ -126,15 +104,7 @@ export function alignRight(realm: Realm) {
 		});
 		lexical.$setSelection(null);
 		container.replace(node);
-		// 中のエディタが描画されてからでないと、フォーカスを移せない。
-		setTimeout(() => {
-			node.select();
-			// 中身が空だと select() だけではフォーカスが移らない。
-			editor
-				.getElementByKey(node.getKey())
-				?.querySelector<HTMLElement>("[contenteditable]")
-				?.focus();
-		});
+		focusNested(editor, node.getKey());
 	});
 }
 

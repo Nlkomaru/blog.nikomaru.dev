@@ -391,13 +391,10 @@
 		}
 	}
 	.menu-btn {
-		@apply inline-flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-lg px-2 max-sm:min-w-7 max-sm:px-1.5 text-xs whitespace-nowrap text-sub hover:bg-wash hover:text-ink;
+		@apply inline-flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-lg px-2 text-xs whitespace-nowrap text-sub hover:bg-wash hover:text-ink;
 		&[aria-pressed="true"] {
 			@apply bg-wash font-bold text-ink;
 		}
-	}
-	.menu-separator {
-		@apply mx-1 h-4 w-px bg-rule;
 	}
 	.menu-input {
 		@apply h-8 w-full min-w-0 rounded-lg bg-wash px-2 text-xs placeholder:text-faint;
