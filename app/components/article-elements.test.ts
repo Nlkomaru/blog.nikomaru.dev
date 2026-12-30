@@ -25,12 +25,11 @@ describe("ARTICLE_COMPONENTS", () => {
 		expect(html("- **a**\n  b")).toContain("<strong>a</strong><br/>b");
 	});
 
-	test("breaks headings and quotes, but not paragraphs, between phrases", () => {
-		expect(html("# 自動車学校を卒業した")).toBe(
-			'<h1 class="phrased">自動車学校を<wbr/>卒業した</h1>',
-		);
-		expect(html("> *自動車学校を卒業した*")).toContain("<em>自動車学校を<wbr/>卒業した</em>");
-		expect(html("自動車学校を卒業した")).toBe("<p>自動車学校を卒業した</p>");
+	test("wraps text between phrases", () => {
+		expect(html("自動車学校を卒業した")).toBe("<p>自動車学校を<wbr/>卒業した</p>");
+		expect(html("# 自動車学校を卒業した")).toBe("<h1>自動車学校を<wbr/>卒業した</h1>");
+		expect(html("**自動車学校を卒業した**")).toContain("<strong>自動車学校を<wbr/>卒業した");
+		expect(html("`自動車学校を卒業した`")).toContain("<code>自動車学校を卒業した</code>");
 	});
 
 	test("leaves code blocks alone", () => {

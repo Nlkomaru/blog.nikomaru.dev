@@ -84,7 +84,8 @@
 		font-weight: 500;
 	}
 	/* Breaks lines only at the <wbr>s from app/components/phrases.tsx, or where nothing else fits. */
-	.phrased {
+	.phrased,
+	.article :is(p, li, h1, h2, h3, h4, h5, h6, td, th) {
 		word-break: keep-all;
 		overflow-wrap: anywhere;
 	}
@@ -766,7 +767,8 @@
 	caret-color: var(--color-focus);
 }
 /* The editor cannot hold <wbr>s, so rely on the browser where it knows phrases. */
-.mdxeditor-root-contenteditable .article :is(h1, h2, h3, h4, h5, h6, blockquote) {
+.mdxeditor-root-contenteditable .article :is(p, li, h1, h2, h3, h4, h5, h6, td, th) {
+	word-break: normal;
 	word-break: auto-phrase;
 }
 /* Same spacing as the published post. */
