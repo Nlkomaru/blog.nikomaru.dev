@@ -403,6 +403,36 @@
 		outline: 2px solid var(--color-accent);
 		outline-offset: 3px;
 	}
+	.zoomed {
+		@apply m-0 size-full max-h-none max-w-none cursor-zoom-out items-center justify-center bg-transparent p-0;
+		transition: opacity 180ms ease;
+		/* Stop the page from scrolling behind: overflow: hidden on html would leave its scrollbar-gutter
+		   uncovered, so keep the scroll inside a dialog that is 1px too tall. */
+		overflow: auto;
+		overscroll-behavior: contain;
+		scrollbar-width: none;
+		&::after {
+			@apply pointer-events-none absolute top-0 left-0 w-px;
+			height: calc(100% + 1px);
+			content: "";
+		}
+		&[open] {
+			@apply flex;
+		}
+		&::backdrop {
+			background: rgb(0 0 0 / 0.72);
+			backdrop-filter: blur(10px);
+		}
+		& img {
+			@apply max-h-[95dvh] max-w-[95vw] rounded-xl object-contain;
+		}
+		@starting-style {
+			opacity: 0;
+		}
+	}
+	.zoomed-close {
+		@apply absolute top-3 right-4 flex size-10 cursor-pointer items-center justify-center text-white opacity-80 hover:opacity-100;
+	}
 	.draft-badge {
 		@apply inline-flex items-center rounded-full bg-accent-soft px-2.5 py-1 text-xs leading-none font-medium text-accent-deep;
 	}
@@ -536,6 +566,12 @@
 		}
 		& [data-hagaki-img]:active {
 			cursor: grabbing;
+		}
+		& .zoomable {
+			@apply mx-auto block max-w-full cursor-zoom-in rounded-lg;
+			& [data-hagaki-img] {
+				cursor: inherit;
+			}
 		}
 		/* Image styles: one rule per value in app/lib/image-styles.ts. */
 		& .image-figure {
