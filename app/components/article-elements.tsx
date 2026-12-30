@@ -7,6 +7,7 @@ import {
 	type ReactNode,
 } from "react";
 import { ImageFigure } from "./image-figure";
+import { Zoomable } from "./zoomable";
 
 /** 文献一覧の項目へのリンク。後ろに文献の id が付く。 */
 export const CITE_HREF = "#ref-";
@@ -41,7 +42,9 @@ function ArticleImage(props: HagakiImageProps) {
 				</a>
 			)}
 		>
-			<Image {...props} />
+			<Zoomable alt={props.alt ?? ""}>
+				<Image {...props} />
+			</Zoomable>
 		</ImageFigure>
 	);
 }
