@@ -109,10 +109,10 @@ export function TopConstellation({
 			</div>
 			<div className="flex items-center justify-between gap-4 border-t border-rule bg-paper/75 px-4 py-2.5 text-xs">
 				<div className="flex min-w-0 items-center gap-2">
-					<span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-accent" />
-					{!hasExplicitFocus && focusedNode.isLatest && (
-						<span className="shrink-0 font-medium text-accent-deep">最新</span>
-					)}
+					<span
+						aria-hidden="true"
+						className="size-1.5 shrink-0 -translate-y-px rounded-full bg-accent"
+					/>
 					<Link
 						href={routeUrl("/posts/[slug]", { params: { slug: focusedNode.slug } })}
 						className="constellation-caption-link"
@@ -121,7 +121,9 @@ export function TopConstellation({
 					</Link>
 				</div>
 				{focusedNode.created && (
-					<time className="shrink-0 tabular-nums text-sub">{formatDate(focusedNode.created)}</time>
+					<time className="shrink-0 leading-none tabular-nums text-sub">
+						{formatDate(focusedNode.created)}
+					</time>
 				)}
 			</div>
 		</section>

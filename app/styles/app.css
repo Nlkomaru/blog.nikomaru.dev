@@ -239,8 +239,8 @@
 			box-shadow 150ms ease;
 	}
 	.constellation-caption-link {
-		@apply truncate font-medium text-ink;
-		padding-bottom: 2px;
+		@apply truncate leading-none font-medium text-ink;
+		padding-block: 3px;
 		background-image: linear-gradient(var(--color-accent), var(--color-accent));
 		background-repeat: no-repeat;
 		background-position: 0 100%;
