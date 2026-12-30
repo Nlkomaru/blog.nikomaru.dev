@@ -1,16 +1,9 @@
+import { env } from "cloudflare:workers";
 import { defineHandler } from "void";
-
-const ROBOTS_TXT = `User-agent: *
-Allow: /
-Disallow: /auth/
-Disallow: /posts/new
-Disallow: /api/
-
-Sitemap: https://blog.nikomaru.dev/sitemap.xml
-`;
+import { buildRobotsTxt, isPublicIndexingEnabled } from "../lib/seo";
 
 export const GET = defineHandler((c) => {
-	return c.text(ROBOTS_TXT, 200, {
+	return c.text(buildRobotsTxt(isPublicIndexingEnabled(env.BLOG_PUBLIC_INDEXING)), 200, {
 		"Cache-Control": "public, max-age=3600",
 	});
 });

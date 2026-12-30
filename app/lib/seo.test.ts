@@ -3,15 +3,36 @@ import {
 	buildArticleJsonLd,
 	buildLlmsTxt,
 	buildPostMarkdown,
+	buildRobotsTxt,
 	buildSitemapXml,
+	canonicalIndexUrl,
 	canonicalPostUrl,
 	extractExcerpt,
+	isPublicIndexingEnabled,
 } from "./seo";
 
 describe("seo helpers", () => {
-	test("builds canonical URLs pointing to www.nikomaru.dev", () => {
+	test("builds canonical URLs for integrated and standalone modes", () => {
 		expect(canonicalPostUrl("ar6ozewf0n")).toBe("https://www.nikomaru.dev/blog/ar6ozewf0n");
 		expect(canonicalPostUrl("a b")).toBe("https://www.nikomaru.dev/blog/a%20b");
+		expect(canonicalPostUrl("ar6ozewf0n", true)).toBe("https://blog.nikomaru.dev/posts/ar6ozewf0n");
+		expect(canonicalIndexUrl(false)).toBe("https://www.nikomaru.dev/talks");
+		expect(canonicalIndexUrl(true)).toBe("https://blog.nikomaru.dev/");
+	});
+
+	test("toggles robots.txt between authoring-only block and standalone public indexing", () => {
+		expect(isPublicIndexingEnabled("true")).toBe(true);
+		expect(isPublicIndexingEnabled("false")).toBe(false);
+		expect(isPublicIndexingEnabled(undefined)).toBe(false);
+
+		const blocked = buildRobotsTxt(false);
+		expect(blocked).toBe("User-agent: *\nDisallow: /\n");
+		expect(blocked).not.toContain("Allow:");
+		expect(blocked).not.toContain("Sitemap:");
+
+		const open = buildRobotsTxt(true);
+		expect(open).toContain("Allow: /");
+		expect(open).toContain("Sitemap: https://blog.nikomaru.dev/sitemap.xml");
 	});
 
 	test("extracts plain text excerpt without MDX tags or code blocks", () => {
