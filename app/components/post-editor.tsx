@@ -43,18 +43,24 @@ const Editor = lazy(() => import("./editor").then((m) => ({ default: m.Editor })
 // 初回保存直後の `/posts/new` → `/posts/[slug]/edit` 遷移で再マウントされても完了通知を残す。
 let pendingSaveNotice: { uuid: string; message: string } | null = null;
 
-/** ドロップした位置へカーソルを移す。 */
-function placeCaret(x: number, y: number) {
-	const range = document.caretRangeFromPoint?.(x, y);
-	if (range)
-		document
-			.getSelection()
-			?.setBaseAndExtent(
-				range.startContainer,
-				range.startOffset,
-				range.startContainer,
-				range.startOffset,
-			);
+/** ドロップした位置がエディタ内なら、そこへカーソルを移す。 */
+function placeCaret(root: HTMLElement | null, x: number, y: number) {
+	if (!root) return;
+	let range: Range | null = null;
+	if (document.caretPositionFromPoint) {
+		const pos = document.caretPositionFromPoint(x, y);
+		if (pos) {
+			range = document.createRange();
+			range.setStart(pos.offsetNode, pos.offset);
+		}
+	} else {
+		range = document.caretRangeFromPoint?.(x, y) ?? null;
+	}
+	if (!range || !root.contains(range.startContainer)) return;
+	range.collapse(true);
+	const selection = document.getSelection();
+	selection?.removeAllRanges();
+	selection?.addRange(range);
 }
 
 function errorMessage(e: unknown): string {
@@ -163,6 +169,23 @@ export function PostEditor({
 		]);
 	}
 
+	/** 文献の原文を編集する。id が変わった場合は本文の `<Cite />` も更新する。 */
+	function updateReference(previousId: string, updated: Reference) {
+		setReferences((current) => {
+			const replaced = current.map((reference) =>
+				reference.id === previousId ? updated : reference,
+			);
+			return [...new Map(replaced.map(({ id, bibtex }) => [id, { id, bibtex }] as const)).values()];
+		});
+		if (previousId !== updated.id && cited.includes(previousId)) {
+			replaceBody(
+				replaceCites(post.body, (cite, source) =>
+					cite === previousId ? `<Cite id="${updated.id}" />` : source,
+				),
+			);
+		}
+	}
+
 	function insertCites(ids: string[]) {
 		editorRef.current?.focus(
 			() => {
@@ -253,7 +276,12 @@ export function PostEditor({
 			({ type, name }) => type.startsWith("image/") || name.endsWith(".bib"),
 		);
 		if (files.length > 0) {
-			if ("clientX" in event) placeCaret(event.clientX, event.clientY);
+			if ("clientX" in event) {
+				const root = (event.currentTarget as HTMLElement).querySelector<HTMLElement>(
+					'[contenteditable="true"]',
+				);
+				placeCaret(root, event.clientX, event.clientY);
+			}
 			void takeFiles(files);
 		} else if (!("clipboardData" in event) || !takeBibtex(data.getData("text/plain"))) {
 			return;
@@ -358,6 +386,7 @@ export function PostEditor({
 					references={references}
 					cited={cited}
 					onAdd={addReferences}
+					onUpdate={updateReference}
 					onInsert={(id) => insertCites([id])}
 					onRemove={removeReference}
 				/>
