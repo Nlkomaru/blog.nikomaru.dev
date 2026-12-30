@@ -53,7 +53,7 @@ export default function PostsPage({ drafts, posts, constellation }: Props) {
 						<ul className="mb-10 flex flex-col gap-5">
 							{drafts.map((draft) => (
 								<li key={draft.uuid} className="post-row">
-									<div className="flex items-center">
+									<div className="flex h-[1.485rem] items-center sm:h-[1.55rem]">
 										<span className="inline-flex items-center rounded-full bg-accent-soft px-2.5 py-1 text-xs leading-none font-medium text-accent-deep">
 											下書き
 										</span>
@@ -66,7 +66,7 @@ export default function PostsPage({ drafts, posts, constellation }: Props) {
 											})}
 											className="title-link post-title text-[1.08rem] leading-snug sm:text-[1.125rem]"
 										>
-											{draft.title || draft.slug}
+											<span className="link-sweep">{draft.title || draft.slug}</span>
 										</Link>
 									</div>
 								</li>
@@ -101,7 +101,7 @@ export default function PostsPage({ drafts, posts, constellation }: Props) {
 												onFocus={() => setActiveUuid(post.uuid)}
 												onBlur={() => setActiveUuid(null)}
 											>
-												<div className="flex items-center gap-2.5">
+												<div className="flex h-[1.485rem] items-center gap-2.5 sm:h-[1.55rem]">
 													<span aria-hidden="true" className="post-row-dot" />
 													<time className="text-sm leading-none text-sub tabular-nums">
 														{post.created && formatMonthDay(post.created)}
@@ -117,7 +117,7 @@ export default function PostsPage({ drafts, posts, constellation }: Props) {
 															className="moving-title block"
 															style={{ viewTransitionName: `title-${post.uuid}` }}
 														>
-															{post.title || post.slug}
+															<span className="link-sweep">{post.title || post.slug}</span>
 														</span>
 													</Link>
 												</div>
