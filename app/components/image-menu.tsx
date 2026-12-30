@@ -33,6 +33,15 @@ function writeAttribute(attributes: Attributes, name: string, value: string): At
 	return at < 0 ? [...attributes, ...written] : attributes.toSpliced(at, 1, ...written);
 }
 
+/** 次の画像と並べられるか。すぐ後ろが画像でないときと、すでに前の画像の右にあるときは並べられない。 */
+function canPairWithNext(editor: Element | null) {
+	const block = editor?.parentElement;
+	return (
+		!!block?.nextElementSibling?.querySelector(":scope > .image-editor") &&
+		!block.previousElementSibling?.querySelector(":scope > .image-editor [data-row]")
+	);
+}
+
 /** 画像をクリックすると、大きさや見た目を選ぶメニューを出す。 */
 function ImageEditor({ mdastNode, descriptor }: JsxEditorProps) {
 	const { Base } = descriptor as StyledImageDescriptor;
@@ -89,7 +98,7 @@ function ImageEditor({ mdastNode, descriptor }: JsxEditorProps) {
 				<ImageFigure
 					alt={alt}
 					attributes={Object.fromEntries(
-						["size", "frame", "cite"].map((name) => [
+						["size", "frame", "row", "cite"].map((name) => [
 							name,
 							readAttribute(attributes, name) || undefined,
 						]),
@@ -118,6 +127,12 @@ function ImageEditor({ mdastNode, descriptor }: JsxEditorProps) {
 								<MenuButton
 									key={option.value}
 									pressed={readAttribute(attributes, name) === option.value}
+									{...(option.value === "next" && !canPairWithNext(ref.current)
+										? {
+												disabled: true,
+												title: "すぐ下に、まだ並べていない画像があるときに使えます",
+											}
+										: {})}
 									onClick={() => set(name, option.value)}
 								>
 									{option.label}

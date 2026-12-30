@@ -344,7 +344,7 @@
 		}
 	}
 	.btn {
-		@apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-ink px-6 py-2 text-sm font-bold text-paper hover:bg-sub disabled:pointer-events-none disabled:opacity-40;
+		@apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-ink px-6 py-2 text-sm font-bold text-paper hover:bg-sub disabled:cursor-default disabled:opacity-40;
 		&:active {
 			scale: 0.97;
 		}
@@ -376,7 +376,7 @@
 		}
 	}
 	.ghost-btn {
-		@apply inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-sub hover:bg-wash hover:text-ink disabled:pointer-events-none disabled:opacity-40;
+		@apply inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-sub hover:bg-wash hover:text-ink disabled:cursor-default disabled:opacity-40;
 		&:focus-visible {
 			@apply bg-wash text-ink;
 		}
@@ -391,7 +391,7 @@
 		}
 	}
 	.menu-btn {
-		@apply inline-flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-lg px-2 text-xs whitespace-nowrap text-sub hover:bg-wash hover:text-ink;
+		@apply inline-flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-lg px-2 text-xs whitespace-nowrap text-sub hover:bg-wash hover:text-ink disabled:cursor-default disabled:opacity-40;
 		&[aria-pressed="true"] {
 			@apply bg-wash font-bold text-ink;
 		}
@@ -602,6 +602,31 @@
 				& .image-caption {
 					min-height: 2.6em;
 				}
+			}
+		}
+		/* row="next": an image and the one right after it share a line. The editor wraps every image in
+		   its own block, so the same rules apply to that wrapper there. */
+		& :is(.image-figure[data-row], [data-lexical-decorator]:has(> .image-editor [data-row])) {
+			&:has(+ .image-figure, + [data-lexical-decorator] > .image-editor),
+			& + .image-figure,
+			& + [data-lexical-decorator]:has(> .image-editor) {
+				display: inline-block;
+				width: calc(50% - 0.4em);
+				max-width: none;
+				margin: 0.4em 0;
+				vertical-align: top;
+				& .image-figure {
+					max-width: none;
+					margin: 0;
+					width: auto;
+				}
+			}
+			/* The negative margin leaves room for the space that separates the two in a post. */
+			& + .image-figure.image-figure {
+				margin: 0.4em -1em 0.4em 0.52em;
+			}
+			& + [data-lexical-decorator]:has(> .image-editor) {
+				margin: 0.4em -1em 0.4em 0.8em;
 			}
 		}
 		& .image-caption {

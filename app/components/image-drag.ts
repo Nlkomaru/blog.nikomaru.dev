@@ -1,15 +1,24 @@
 // `lexical` を直接 import すると MDXEditor の中の Lexical と版が違い、実行時に失敗する。
-import { createRootEditorSubscription$, lexical, realmPlugin } from "@mdxeditor/editor";
+import {
+	createRootEditorSubscription$,
+	type JsxEditorProps,
+	lexical,
+	realmPlugin,
+} from "@mdxeditor/editor";
 
 const IMAGE_MOVE_MIME = "application/x-hagaki-image-move";
+
+interface DropTarget {
+	element: HTMLElement;
+	before: boolean;
+	/** 横に並んだ画像の、左か右に入れるか。 */
+	beside: boolean;
+}
 
 /**
  * マウスの座標にいちばん近い、エディタ直下のブロック要素と挿入位置（前か後ろか）を返す。
  */
-function findDropTarget(
-	root: HTMLElement,
-	y: number,
-): { element: HTMLElement; before: boolean } | null {
+function findDropTarget(root: HTMLElement, x: number, y: number): DropTarget | null {
 	const blocks = Array.from(root.children).filter(
 		(child): child is HTMLElement => child instanceof HTMLElement,
 	);
@@ -17,23 +26,28 @@ function findDropTarget(
 
 	for (const block of blocks) {
 		const rect = block.getBoundingClientRect();
+		const row = blocks.filter((b) => Math.abs(b.getBoundingClientRect().top - rect.top) < 1);
+		if (row.length > 1 && y >= rect.top && y <= rect.bottom) {
+			const element = row.find((b) => x <= b.getBoundingClientRect().right) ?? row.at(-1)!;
+			const { left, width } = element.getBoundingClientRect();
+			return { element, before: x < left + width / 2, beside: true };
+		}
 		if (y < rect.top + rect.height / 2) {
-			return { element: block, before: true };
+			return { element: block, before: true, beside: false };
 		}
 		if (y <= rect.bottom) {
-			return { element: block, before: false };
+			return { element: block, before: false, beside: false };
 		}
 	}
-	return { element: blocks[blocks.length - 1]!, before: false };
+	return { element: blocks[blocks.length - 1]!, before: false, beside: false };
 }
 
-/** 移動先を示す 2px の横線を作る。 */
+/** 移動先を示す 2px の線を作る。 */
 function createIndicator(): HTMLDivElement {
 	const line = document.createElement("div");
 	line.setAttribute("aria-hidden", "true");
 	Object.assign(line.style, {
 		position: "fixed",
-		height: "2px",
 		borderRadius: "1px",
 		background: "var(--color-accent)",
 		pointerEvents: "none",
@@ -53,6 +67,27 @@ function topLevelNode(node: lexical.LexicalNode | null): lexical.LexicalNode | n
 	return current;
 }
 
+type JsxNode = lexical.LexicalNode & {
+	getMdastNode: () => JsxEditorProps["mdastNode"];
+	setMdastNode: (node: JsxEditorProps["mdastNode"]) => void;
+};
+
+/** MDXEditor は JSX のノードの型を公開していない。 */
+const isJsxNode = (node: lexical.LexicalNode): node is JsxNode => node.getType() === "jsx";
+
+/** 「次の画像と横並び」の指定を、`from` から `to` へ移す。 */
+function $moveRow(from: lexical.LexicalNode, to: lexical.LexicalNode) {
+	if (!isJsxNode(from) || !isJsxNode(to)) return;
+	const isRow = (a: JsxEditorProps["mdastNode"]["attributes"][number]) =>
+		a.type === "mdxJsxAttribute" && a.name === "row";
+	const source = from.getMdastNode();
+	const row = source.attributes.find(isRow);
+	if (!row) return;
+	const target = to.getMdastNode();
+	from.setMdastNode({ ...source, attributes: source.attributes.filter((a) => a !== row) });
+	to.setMdastNode({ ...target, attributes: [...target.attributes.filter((a) => !isRow(a)), row] });
+}
+
 /**
  * エディタ内の `<Image />` ブロックをマウスでドラッグして並べ替えるプラグイン。
  */
@@ -70,16 +105,18 @@ export const imageDragPlugin = realmPlugin({
 			if (indicator) indicator.style.display = "none";
 		};
 
-		const showIndicator = (target: HTMLElement, before: boolean) => {
+		const showIndicator = ({ element, before, beside }: DropTarget) => {
 			if (!indicator) {
 				indicator = createIndicator();
 				document.body.appendChild(indicator);
 			}
-			const rect = target.getBoundingClientRect();
-			const top = before ? rect.top - 1 : rect.bottom - 1;
-			indicator.style.left = `${rect.left}px`;
-			indicator.style.width = `${rect.width}px`;
-			indicator.style.top = `${top}px`;
+			const rect = element.getBoundingClientRect();
+			const left = beside && !before ? rect.right : rect.left;
+			const top = beside || before ? rect.top : rect.bottom;
+			indicator.style.left = `${beside ? left - 1 : left}px`;
+			indicator.style.top = `${beside ? top : top - 1}px`;
+			indicator.style.width = beside ? "2px" : `${rect.width}px`;
+			indicator.style.height = beside ? `${rect.height}px` : "2px";
 			indicator.style.display = "block";
 		};
 
@@ -112,8 +149,8 @@ export const imageDragPlugin = realmPlugin({
 			if (!draggedKey || !currentRoot) return;
 			event.preventDefault();
 			if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
-			const drop = findDropTarget(currentRoot, event.clientY);
-			if (drop) showIndicator(drop.element, drop.before);
+			const drop = findDropTarget(currentRoot, event.clientX, event.clientY);
+			if (drop) showIndicator(drop);
 			else hideIndicator();
 		};
 
@@ -124,7 +161,7 @@ export const imageDragPlugin = realmPlugin({
 			event.preventDefault();
 			event.stopPropagation();
 
-			const drop = findDropTarget(currentRoot, event.clientY);
+			const drop = findDropTarget(currentRoot, event.clientX, event.clientY);
 			clearDrag();
 			if (!drop) return;
 
@@ -132,8 +169,13 @@ export const imageDragPlugin = realmPlugin({
 				const dragged = lexical.$getNodeByKey(key);
 				const target = topLevelNode(lexical.$getNearestNodeFromDOMNode(drop.element));
 				if (!dragged || !target || dragged === target) return;
+				const next = dragged.getNextSibling();
+				const previous = dragged.getPreviousSibling();
 				if (drop.before) target.insertBefore(dragged);
 				else target.insertAfter(dragged);
+				// 隣同士を入れ替えたときは、横並びの指定を新しい左の画像へ移す。
+				if (target.is(next) && !drop.before) $moveRow(dragged, target);
+				if (target.is(previous) && drop.before) $moveRow(target, dragged);
 			});
 		};
 
