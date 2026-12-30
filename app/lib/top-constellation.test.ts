@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vite-plus/test";
+import { countCrossings } from "./graph-layout";
 import type { RelatedIndex } from "./related-graph";
 import {
 	buildTopConstellation,
@@ -118,34 +119,43 @@ describe("buildTopConstellation", () => {
 		expect(result.nodes).toHaveLength(MAX_TOP_NODES);
 	});
 
-	test.each([2, 5, 10, 18])("keeps %i nodes inside bounds and separated", (count) => {
-		const posts = makePosts(count);
-		const index = makeIndex(
-			Object.fromEntries(
-				posts.map((p, i) => [
-					p.uuid,
-					[
-						...(i + 1 < count ? [[`post-${i + 1}`, 0.55] as [string, number]] : []),
-						...(i + 3 < count ? [[`post-${i + 3}`, 0.42] as [string, number]] : []),
-					],
-				]),
-			),
-		);
+	test.each([2, 5, 6, 10, 18])(
+		"keeps %i nodes inside bounds, separated, and crossing-free",
+		(count) => {
+			const posts = makePosts(count);
+			const index = makeIndex(
+				Object.fromEntries(
+					posts.map((p, i) => [
+						p.uuid,
+						[
+							...(i + 1 < count ? [[`post-${i + 1}`, 0.55] as [string, number]] : []),
+							...(i + 3 < count ? [[`post-${i + 3}`, 0.42] as [string, number]] : []),
+						],
+					]),
+				),
+			);
 
-		const { nodes } = buildTopConstellation(posts, index);
-		expect(nodes).toHaveLength(count);
-		for (let i = 0; i < nodes.length; i++) {
-			const p = nodes[i];
-			if (!p) continue;
-			expect(p.x).toBeGreaterThanOrEqual(PADDING_X);
-			expect(p.x).toBeLessThanOrEqual(TOP_GRAPH_WIDTH - PADDING_X);
-			expect(p.y).toBeGreaterThanOrEqual(PADDING_Y);
-			expect(p.y).toBeLessThanOrEqual(TOP_GRAPH_HEIGHT - PADDING_Y);
-			for (let j = i + 1; j < nodes.length; j++) {
-				const q = nodes[j];
-				if (!q) continue;
-				expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeGreaterThanOrEqual(36);
+			const { nodes, edges } = buildTopConstellation(posts, index);
+			expect(nodes).toHaveLength(count);
+			expect(
+				countCrossings(
+					nodes,
+					edges.map((e) => [e.from, e.to]),
+				),
+			).toBe(0);
+			for (let i = 0; i < nodes.length; i++) {
+				const p = nodes[i];
+				if (!p) continue;
+				expect(p.x).toBeGreaterThanOrEqual(PADDING_X);
+				expect(p.x).toBeLessThanOrEqual(TOP_GRAPH_WIDTH - PADDING_X);
+				expect(p.y).toBeGreaterThanOrEqual(PADDING_Y);
+				expect(p.y).toBeLessThanOrEqual(TOP_GRAPH_HEIGHT - PADDING_Y);
+				for (let j = i + 1; j < nodes.length; j++) {
+					const q = nodes[j];
+					if (!q) continue;
+					expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeGreaterThanOrEqual(36);
+				}
 			}
-		}
-	});
+		},
+	);
 });

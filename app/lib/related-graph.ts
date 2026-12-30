@@ -1,3 +1,5 @@
+import { type Point, planarTreeInitialPoints, relaxPlanar } from "./graph-layout";
+
 /** `related.json`（blog-content の scripts/related.mjs が生成）の 1 記事分。 */
 export interface RelatedIndexEntry {
 	slug: string;
@@ -62,43 +64,20 @@ export function buildRelatedGraph(index: RelatedIndex, uuid: string): RelatedGra
 	return { nodes, edges };
 }
 
-interface Point {
-	x: number;
-	y: number;
-}
-
 /**
  * 力学モデルで木を配置する。乱数を使わないので、同じ記事は常に同じ形になる。
- * 全ノードが反発し、辺が引き合い、縦だけ中央へ弱く引いて横長にする。
+ * 放射状のくさび領域から始めて、辺が交差しない移動だけを受け入れる。
  */
 function layout(count: number, edges: [number, number][]): Point[] {
-	const points = Array.from({ length: count }, (_, i) => ({
-		x: Math.cos(i * 2.4) * (20 + i * 10),
-		y: Math.sin(i * 2.4) * (20 + i * 10),
-	}));
-	for (let step = 0; step < 300; step++) {
-		const pull = points.map((p) => ({ x: 0, y: -p.y * 0.04 }));
-		const push = (a: number, b: number, force: (distance: number) => number) => {
-			const [p, q, fp, fq] = [points[a], points[b], pull[a], pull[b]];
-			if (!p || !q || !fp || !fq) return;
-			const [dx, dy] = [p.x - q.x, p.y - q.y];
-			const distance = Math.max(Math.hypot(dx, dy), 1);
-			const f = force(distance) / distance;
-			fp.x += dx * f;
-			fp.y += dy * f;
-			fq.x -= dx * f;
-			fq.y -= dy * f;
-		};
-		for (let a = 0; a < count; a++) {
-			for (let b = a + 1; b < count; b++) push(a, b, (d) => Math.min(6000 / d ** 2, 10));
-		}
-		for (const [a, b] of edges) push(a, b, (d) => (52 - d) * 0.15);
-		const cooling = 1 - step / 300;
-		points.forEach((p, i) => {
-			p.x += (pull[i]?.x ?? 0) * cooling;
-			p.y += (pull[i]?.y ?? 0) * cooling;
-		});
-	}
+	const initial = planarTreeInitialPoints(count, edges, 42, 32);
+	const points = relaxPlanar(initial, edges, {
+		steps: 260,
+		repulsion: 6000,
+		maxRepulsion: 10,
+		gravityY: 0.04,
+		springLength: () => 52,
+		springStrength: 0.15,
+	});
 	return fit(points);
 }
 
