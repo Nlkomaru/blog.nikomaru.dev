@@ -7,6 +7,7 @@
 	--color-ink: #1d252c;
 	--color-sub: #646d78;
 	--color-faint: #b4bac1;
+	--color-underline: #d4d8dd;
 	--color-wash: #f2f4f6;
 	--color-plate: #fafbfc;
 	--color-rule: #eaedf0;
@@ -199,7 +200,7 @@
 		@apply mb-4 flex items-center gap-3;
 	}
 	.post-row {
-		@apply grid grid-cols-[4.5rem_1fr] items-baseline gap-3 sm:grid-cols-[5.5rem_1fr] sm:gap-5;
+		@apply grid grid-cols-[4.5rem_1fr] items-start gap-3 sm:grid-cols-[5.5rem_1fr] sm:gap-5;
 		&:hover .post-row-dot,
 		&:focus-within .post-row-dot,
 		&[data-highlighted="true"] .post-row-dot {
@@ -209,12 +210,51 @@
 			@apply bg-accent/40;
 		}
 		&:hover .title-link,
+		&:focus-within .title-link,
 		&[data-highlighted="true"] .title-link {
-			@apply text-ink underline decoration-accent/70 decoration-[1.5px] underline-offset-[4px];
+			@apply text-ink;
+		}
+		&:hover .link-sweep,
+		&:focus-within .link-sweep,
+		&[data-highlighted="true"] .link-sweep {
+			background-size: 100% 2.5px;
 		}
 	}
 	.post-row-dot {
 		@apply inline-block size-1.5 shrink-0 rounded-full bg-faint/60 transition-colors;
+	}
+	.link-sweep {
+		padding-bottom: 2px;
+		background-image: linear-gradient(var(--color-accent), var(--color-accent));
+		background-repeat: no-repeat;
+		background-position: 0 100%;
+		background-size: 0% 2.5px;
+		-webkit-box-decoration-break: clone;
+		box-decoration-break: clone;
+		transition:
+			color 150ms ease,
+			background-color 150ms ease,
+			background-size 320ms var(--ease-settle),
+			opacity 150ms ease,
+			box-shadow 150ms ease;
+	}
+	.constellation-caption-link {
+		@apply truncate font-medium text-ink;
+		padding-bottom: 2px;
+		background-image: linear-gradient(var(--color-accent), var(--color-accent));
+		background-repeat: no-repeat;
+		background-position: 0 100%;
+		background-size: 0% 2.5px;
+		transition:
+			color 150ms ease,
+			background-color 150ms ease,
+			background-size 320ms var(--ease-settle),
+			opacity 150ms ease,
+			box-shadow 150ms ease;
+		&:hover,
+		&:focus-visible {
+			background-size: 100% 2.5px;
+		}
 	}
 	/* The chain grows from the current post, one link at a time (animation-delay). */
 	.related-edge {
@@ -245,7 +285,32 @@
 		}
 	}
 	.reference-link {
-		@apply underline decoration-faint underline-offset-[3px] hover:decoration-accent;
+		@apply no-underline;
+		padding-bottom: 2px;
+		background-image:
+			linear-gradient(var(--color-accent), var(--color-accent)),
+			linear-gradient(var(--color-underline), var(--color-underline));
+		background-repeat: no-repeat;
+		background-position:
+			0 100%,
+			0 100%;
+		background-size:
+			0% 2.5px,
+			100% 2.5px;
+		-webkit-box-decoration-break: clone;
+		box-decoration-break: clone;
+		transition:
+			color 150ms ease,
+			background-color 150ms ease,
+			background-size 320ms var(--ease-settle),
+			opacity 150ms ease,
+			box-shadow 150ms ease;
+		&:hover,
+		&:focus-visible {
+			background-size:
+				100% 2.5px,
+				100% 2.5px;
+		}
 	}
 	/* .page (680px) leaves 300px on each side from here up. */
 	@media (min-width: 1280px) {
@@ -363,13 +428,37 @@
 		& li + li {
 			margin-top: 0.3em;
 		}
-		& a {
-			@apply rounded-[4px] underline decoration-faint underline-offset-[3px] hover:decoration-accent;
+		& a:not(.cite) {
+			@apply rounded-[4px] no-underline;
+			padding-bottom: 2px;
+			background-image:
+				linear-gradient(var(--color-accent), var(--color-accent)),
+				linear-gradient(var(--color-underline), var(--color-underline));
+			background-repeat: no-repeat;
+			background-position:
+				0 100%,
+				0 100%;
+			background-size:
+				0% 2.5px,
+				100% 2.5px;
 			-webkit-box-decoration-break: clone;
 			box-decoration-break: clone;
+			transition:
+				color 150ms ease,
+				background-color 150ms ease,
+				background-size 320ms var(--ease-settle),
+				opacity 150ms ease,
+				box-shadow 150ms ease;
+			&:hover {
+				background-size:
+					100% 2.5px,
+					100% 2.5px;
+			}
 			&:focus-visible {
 				background-color: var(--focus-wash);
-				text-decoration-color: var(--color-focus);
+				background-size:
+					100% 2.5px,
+					100% 2.5px;
 				outline: 1.5px solid var(--color-focus);
 				outline-offset: 1px;
 				box-shadow: 0 0 0 3px var(--focus-halo);

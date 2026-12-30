@@ -115,7 +115,7 @@ export function TopConstellation({
 					)}
 					<Link
 						href={routeUrl("/posts/[slug]", { params: { slug: focusedNode.slug } })}
-						className="truncate font-medium text-ink hover:underline hover:decoration-accent hover:underline-offset-[3px]"
+						className="constellation-caption-link"
 					>
 						{focusedNode.title || focusedNode.slug}
 					</Link>
