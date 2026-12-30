@@ -20,6 +20,7 @@ import { routeUrl } from "void/routes";
 import { isDateOnly, toJstDateOnly } from "../lib/format-date";
 import { collectNewImages, handleInsertImage } from "../lib/post-editor-images";
 import { DatePicker } from "./date-picker";
+import { PostActions } from "./post-actions";
 
 // MDXEditor は client-only なので lazy import で切り出す。
 const Editor = lazy(() => import("./editor").then((m) => ({ default: m.Editor })));
@@ -222,6 +223,14 @@ export function PostEditor({ post: initial, isNew, cdnBaseUrl, imagePaths }: Pos
 						</svg>
 						<span>画像</span>
 					</button>
+					{!isNew && (
+						<PostActions
+							uuid={post.uuid}
+							title={initial.title || slug}
+							disabled={saving}
+							onError={(message) => setStatus({ error: true, message })}
+						/>
+					)}
 					<div className="ml-auto flex items-center gap-3">
 						<div role="radiogroup" aria-label="公開状態" className="segmented">
 							<button
@@ -240,7 +249,7 @@ export function PostEditor({ post: initial, isNew, cdnBaseUrl, imagePaths }: Pos
 								className="segmented-item"
 								onClick={() => setDraft(false)}
 							>
-								公開
+								みんなに公開
 							</button>
 						</div>
 						<button
