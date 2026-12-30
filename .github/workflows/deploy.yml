@@ -46,7 +46,7 @@ jobs:
           aws-region: ap-northeast-1
 
       # Secrets are synced before the deploy so new code never runs without them.
-      # Only the 4 #secret keys reach the Worker; CLOUDFLARE_* stay with the CLI.
+      # Only the 5 #secret keys reach the Worker; CLOUDFLARE_* stay with the CLI.
       - if: github.event_name == 'push'
         name: Sync Worker secrets and deploy
         run: |

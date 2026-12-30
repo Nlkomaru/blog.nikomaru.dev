@@ -9,4 +9,5 @@ export default defineEnv({
 	AUTH_SECRET: string().optional(),
 	GITHUB_CLIENT_ID: string().optional(),
 	GITHUB_CLIENT_SECRET: string().optional(),
+	OPENROUTER_API_KEY: string().optional(),
 });

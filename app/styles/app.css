@@ -162,8 +162,8 @@
 	.related-caption {
 		@apply line-clamp-2 h-[2lh] text-center text-xs leading-relaxed;
 	}
-	.reference-panel {
-		@apply mt-10;
+	.editor-side {
+		@apply mt-10 space-y-8;
 	}
 	.reference-item {
 		@apply flex min-w-0 grow cursor-pointer gap-1 rounded-lg px-2 py-1.5 text-left hover:bg-wash;
@@ -179,7 +179,7 @@
 	}
 	/* .page (680px) leaves 300px on each side from here up. */
 	@media (min-width: 1280px) {
-		.reference-panel {
+		.editor-side {
 			@apply fixed top-28 right-4 mt-0 max-h-[calc(100vh-10rem)] w-64 overflow-y-auto px-1;
 		}
 		.related-graph {
