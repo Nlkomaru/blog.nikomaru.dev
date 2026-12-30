@@ -94,6 +94,40 @@
 			@apply bg-wash text-ink;
 		}
 	}
+	.related-posts {
+		@apply mt-20;
+	}
+	.related-graph {
+		@apply hidden;
+	}
+	/* .page (680px) leaves 300px on each side from here up. */
+	@media (min-width: 1280px) {
+		.related-graph {
+			@apply fixed right-6 bottom-4 block text-sub;
+		}
+		.related-list {
+			@apply hidden;
+		}
+	}
+	.related-node {
+		@apply absolute flex size-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-wash text-xs font-bold text-sub;
+		/* The gap that keeps the lines off the circles. */
+		box-shadow: 0 0 0 5px var(--color-paper);
+		& img {
+			@apply size-full rounded-full object-cover;
+		}
+		&[aria-current="page"],
+		&:hover {
+			box-shadow:
+				0 0 0 2px var(--color-paper),
+				0 0 0 3.5px var(--color-ink),
+				0 0 0 7px var(--color-paper);
+		}
+	}
+	/* Two lines are reserved so the graph stays put while titles change. */
+	.related-caption {
+		@apply line-clamp-2 h-[2lh] text-center text-xs leading-relaxed;
+	}
 	.btn {
 		@apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-ink px-6 py-2 text-sm font-bold text-paper hover:bg-sub disabled:pointer-events-none disabled:opacity-40;
 		&:focus-visible {

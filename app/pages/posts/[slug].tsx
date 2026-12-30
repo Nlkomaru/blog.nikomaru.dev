@@ -1,6 +1,7 @@
 import { Link, useShared } from "@void/react";
 import { routeUrl } from "void/routes";
 import { PostBody } from "~/components/post-body";
+import { RelatedPosts } from "~/components/related-posts";
 import { formatDate } from "../../lib/format-date";
 import type { Props } from "./[slug].server";
 
@@ -30,6 +31,7 @@ export default function PostPage(post: Props) {
 				cdnBaseUrl={post.cdnBaseUrl}
 				className="article"
 			/>
+			<RelatedPosts graph={post.related} cdnBaseUrl={post.cdnBaseUrl} />
 		</article>
 	);
 }
