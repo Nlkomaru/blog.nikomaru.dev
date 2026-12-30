@@ -1,5 +1,5 @@
-import { createRootEditorSubscription$, realmPlugin } from "@mdxeditor/editor";
-import { $getNearestNodeFromDOMNode, $getNodeByKey, $getRoot, type LexicalNode } from "lexical";
+// `lexical` を直接 import すると MDXEditor の中の Lexical と版が違い、実行時に失敗する。
+import { createRootEditorSubscription$, lexical, realmPlugin } from "@mdxeditor/editor";
 
 const IMAGE_MOVE_MIME = "application/x-hagaki-image-move";
 
@@ -44,8 +44,8 @@ function createIndicator(): HTMLDivElement {
 }
 
 /** 対象ブロックまで親をたどって、エディタ直下のノードを返す。 */
-function topLevelNode(node: LexicalNode | null): LexicalNode | null {
-	const root = $getRoot();
+function topLevelNode(node: lexical.LexicalNode | null): lexical.LexicalNode | null {
+	const root = lexical.$getRoot();
 	let current = node;
 	while (current && current.getParent() !== root) {
 		current = current.getParent();
@@ -96,7 +96,7 @@ export const imageDragPlugin = realmPlugin({
 
 			let key: string | null = null;
 			currentEditor.read(() => {
-				const node = topLevelNode($getNearestNodeFromDOMNode(wrapper));
+				const node = topLevelNode(lexical.$getNearestNodeFromDOMNode(wrapper));
 				key = node ? node.getKey() : null;
 			});
 			if (!key) return;
@@ -129,8 +129,8 @@ export const imageDragPlugin = realmPlugin({
 			if (!drop) return;
 
 			currentEditor.update(() => {
-				const dragged = $getNodeByKey(key);
-				const target = topLevelNode($getNearestNodeFromDOMNode(drop.element));
+				const dragged = lexical.$getNodeByKey(key);
+				const target = topLevelNode(lexical.$getNearestNodeFromDOMNode(drop.element));
 				if (!dragged || !target || dragged === target) return;
 				if (drop.before) target.insertBefore(dragged);
 				else target.insertAfter(dragged);
