@@ -9,7 +9,7 @@ export function ReferenceList({ references }: { references: ReferenceSummary[] }
 				参考文献
 			</h2>
 			<ol className="mt-3 space-y-2 text-sm leading-relaxed">
-				{references.map(({ id, authors, title, venue, year, url }, i) => (
+				{references.map(({ id, authors, title, venue, year, time, url }, i) => (
 					<li key={id} id={`ref-${id}`} className="reference-entry">
 						<span className="w-8 shrink-0 tabular-nums text-sub">[{i + 1}]</span>
 						<span className="min-w-0 break-words">
@@ -21,8 +21,8 @@ export function ReferenceList({ references }: { references: ReferenceSummary[] }
 							) : (
 								title
 							)}
-							{[venue, year].some(Boolean) && (
-								<span className="text-sub">. {[venue, year].filter(Boolean).join(", ")}</span>
+							{[venue, year, time].some(Boolean) && (
+								<span className="text-sub">. {[venue, year, time].filter(Boolean).join(", ")}</span>
 							)}
 						</span>
 					</li>

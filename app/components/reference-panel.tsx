@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { FetchError, fetch } from "void/client";
-import { extractReferenceUrl } from "../lib/bibtex-from-url";
+import { extractReferenceRequest } from "../lib/bibtex-from-url";
 import { parseBibtex, type Reference, summarizeReference } from "../lib/bibliography";
 
 interface ReferencePanelProps {
@@ -57,7 +57,7 @@ function PencilIcon({ className }: { className?: string }) {
 	);
 }
 
-/** 編集画面の文献一覧。BibTeX や URL から追加でき、各文献の編集と本文への引用挿入ができる。 */
+/** 編集画面の文献一覧。BibTeX や URL を含む文章から追加でき、各文献の編集と本文への引用挿入ができる。 */
 export function ReferencePanel({
 	references,
 	cited,
@@ -72,7 +72,7 @@ export function ReferencePanel({
 	const [editingId, setEditingId] = useState<string | null>(null);
 	const [editingDraft, setEditingDraft] = useState("");
 
-	const pendingUrl = extractReferenceUrl(draft);
+	const pendingRequest = extractReferenceRequest(draft);
 	const editingEntries = editingId === null ? [] : parseBibtex(editingDraft);
 	const editingValid = editingEntries.length === 1;
 
@@ -92,14 +92,14 @@ export function ReferencePanel({
 		setDraft(entries.length > 0 ? "" : text);
 	}
 
-	async function onGenerateFromUrl() {
-		if (!pendingUrl || generating) return;
+	async function onGenerate() {
+		if (!pendingRequest || generating) return;
 		setGenerating(true);
 		setGenerateError(null);
 		try {
 			const { reference } = await fetch("/api/references/from-url", {
 				method: "POST",
-				body: { url: pendingUrl },
+				body: { text: pendingRequest.text },
 			});
 			onAdd([reference]);
 			setDraft("");
@@ -137,45 +137,47 @@ export function ReferencePanel({
 			</h2>
 			<div className="relative mt-2">
 				<textarea
-					aria-label="BibTeX または URL"
-					placeholder="BibTeX または URL を入力"
+					aria-label="BibTeX、または URL を含む文章"
+					placeholder="BibTeX、または URL を含む文章"
 					rows={2}
 					spellCheck={false}
 					disabled={generating}
-					className="w-full resize-none rounded-lg bg-wash py-2 pr-9 pl-3 font-mono text-xs leading-relaxed placeholder:font-sans placeholder:text-sub disabled:opacity-60"
+					className="field-sizing-content max-h-48 min-h-14 w-full resize-none rounded-lg bg-wash py-2 pr-9 pl-3 font-mono text-xs leading-relaxed placeholder:font-sans placeholder:text-sub disabled:opacity-60"
 					value={draft}
 					onChange={(e) => onDraftChange(e.target.value)}
 				/>
 				<button
 					type="button"
-					aria-label="URL から BibTeX を生成"
-					title="URL から BibTeX を生成"
-					disabled={generating || !pendingUrl}
+					aria-label="入力から BibTeX を生成"
+					title="入力から BibTeX を生成"
+					disabled={generating || !pendingRequest}
 					className="absolute top-1.5 right-1.5 flex size-6 cursor-pointer items-center justify-center rounded-md text-sub hover:bg-paper hover:text-ink disabled:cursor-default disabled:opacity-35"
-					onClick={() => void onGenerateFromUrl()}
+					onClick={() => void onGenerate()}
 				>
 					<SparklesIcon className={`size-3.5 ${generating ? "animate-pulse" : ""}`} />
 				</button>
 			</div>
 			{generating ? (
 				<p role="status" className="mt-1 text-xs text-sub">
-					URL から BibTeX を生成しています
+					BibTeX を生成しています
 				</p>
 			) : generateError ? (
 				<p role="status" className="mt-1 text-xs text-taken">
 					{generateError}
 				</p>
-			) : pendingUrl ? (
+			) : pendingRequest ? (
 				<p role="status" className="mt-1 text-xs text-sub">
-					右上のアイコンで URL から BibTeX を生成できます
+					右上のアイコンで BibTeX を生成できます
 				</p>
 			) : draft.trim() ? (
 				<p role="status" className="mt-1 text-xs text-sub">
-					@misc{"{…}"} のように、閉じ括弧まで入力してください
+					{draft.includes("@")
+						? "@misc{…} のように、閉じ括弧まで入力してください"
+						: "文献の URL を含めてください"}
 				</p>
 			) : null}
 			<ul className="mt-3 space-y-1 text-xs leading-relaxed">
-				{numbered.map(({ id, bibtex, number, title, authors, year }) => (
+				{numbered.map(({ id, bibtex, number, title, authors, year, time }) => (
 					<li key={id}>
 						<div className="flex items-start">
 							<button
@@ -192,7 +194,7 @@ export function ReferencePanel({
 								<span className="min-w-0">
 									<span className="line-clamp-2 break-words">{title}</span>
 									<span className="line-clamp-1 text-sub">
-										{[authors, year].filter(Boolean).join(", ")}
+										{[authors, year, time].filter(Boolean).join(", ")}
 									</span>
 								</span>
 							</button>

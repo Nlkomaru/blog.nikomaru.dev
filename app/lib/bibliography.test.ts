@@ -46,8 +46,15 @@ describe("summarizeReference", () => {
 			title: "Attention is All you Need",
 			venue: 'Advances in "Neural" Systems',
 			year: "2017",
+			time: "",
 			url: "https://arxiv.org/abs/1706.03762",
 		});
+	});
+
+	test("reads the quoted time from a note that holds nothing else", () => {
+		expect(summarize("@misc{a, title = {x}, note = {10:47--15:33}}").time).toBe("10:47–15:33");
+		expect(summarize("@misc{a, title = {x}, note = {1:02:03}}").time).toBe("1:02:03");
+		expect(summarize("@misc{a, title = {x}, note = {Published 2026-11-20 10:47}}").time).toBe("");
 	});
 
 	test("decodes LaTeX accents and keeps grouped names together", () => {

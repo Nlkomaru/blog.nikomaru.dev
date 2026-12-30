@@ -166,7 +166,7 @@ export function buildPostMarkdown(input: {
 			const parts = [
 				ref.authors ? `${ref.authors.replace(/\.$/, "")}.` : "",
 				ref.url ? `[${ref.title}](${ref.url})` : ref.title,
-				[ref.venue, ref.year].filter(Boolean).join(", "),
+				[ref.venue, ref.year, ref.time].filter(Boolean).join(", "),
 			].filter(Boolean);
 			lines.push(`[${i + 1}] ${parts.join(" ")}`);
 		});
