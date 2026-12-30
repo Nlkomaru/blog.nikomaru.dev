@@ -2,6 +2,7 @@ import { HagakiImageConfig } from "@morinoparty/hagaki/react";
 import {
 	type AdmonitionKind,
 	type HagakiAdmonitionProps,
+	type HagakiDirectiveProps,
 	HagakiMarkdown,
 } from "@morinoparty/hagaki/react/mdx";
 import type { ComponentProps } from "react";
@@ -24,6 +25,10 @@ function HagakiAdmonition({ kind, children }: HagakiAdmonitionProps) {
 	);
 }
 
+function AlignRight({ children }: HagakiDirectiveProps) {
+	return <div className="align-right">{children}</div>;
+}
+
 /** `linkCites` が作ったリンクだけを `[1]` の見た目にする。 */
 function BodyLink({ href, children, ...props }: ComponentProps<"a">) {
 	const cite = href?.startsWith(CITE_HREF);
@@ -35,6 +40,7 @@ function BodyLink({ href, children, ...props }: ComponentProps<"a">) {
 }
 
 const COMPONENTS = { a: BodyLink };
+const DIRECTIVES = { right: AlignRight };
 const CITE_HREF = "#ref-";
 
 /** `<Cite />` を文献一覧へのリンクにする。hagaki は未知の JSX を文字のまま出すため、描画の前に行う。 */
@@ -59,6 +65,7 @@ export function PostBody({ markdown, articleId, cdnBaseUrl, className }: PostBod
 					source={linkCites(markdown)}
 					admonition={HagakiAdmonition}
 					components={COMPONENTS}
+					directives={DIRECTIVES}
 				/>
 			</HagakiImageConfig>
 		</div>

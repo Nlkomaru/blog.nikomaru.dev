@@ -1,6 +1,7 @@
 import "@mdxeditor/editor/style.css";
 import { defaultPlugins, HagakiEditor, type MDXEditorMethods } from "@morinoparty/hagaki/editor";
 import { type RefObject, useEffect, useState } from "react";
+import { alignRightDescriptor, alignRightPlugin } from "./align-right";
 import { citePlugin } from "./cite";
 import { editorI18n } from "./editor-i18n";
 import { imageDragPlugin } from "./image-drag";
@@ -12,6 +13,8 @@ export interface EditorProps {
 	editorRef: RefObject<MDXEditorMethods | null>;
 	/** カーソル位置に `<Cite />` を入れる関数の受け渡し先 */
 	insertCiteRef: RefObject<((id: string) => void) | null>;
+	/** カーソル位置に `:::right` を入れる関数の受け渡し先 */
+	insertAlignRightRef: RefObject<(() => void) | null>;
 	/** エディタのマウント完了時に呼ばれるコールバック */
 	onReady?: () => void;
 	/** エディタ内のエラー通知 */
@@ -25,6 +28,7 @@ export interface EditorProps {
 export function Editor({
 	onReady,
 	insertCiteRef,
+	insertAlignRightRef,
 	imagePreviewUrlFor,
 	onImagePreview,
 	...props
@@ -34,7 +38,12 @@ export function Editor({
 	}, [onReady]);
 	// `plugins` を渡すと hagaki の画像ペースト処理は外れる。PostEditor が代わりに受け取る。
 	const [plugins] = useState(() => [
-		...defaultPlugins({ imagePreviewUrlFor, imagePreviewHandler: onImagePreview }),
+		...defaultPlugins({
+			imagePreviewUrlFor,
+			imagePreviewHandler: onImagePreview,
+			directiveDescriptors: [alignRightDescriptor],
+		}),
+		alignRightPlugin({ insertRef: insertAlignRightRef }),
 		citePlugin({ insertRef: insertCiteRef }),
 		imageDragPlugin(),
 	]);

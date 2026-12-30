@@ -520,6 +520,16 @@
 			}
 		}
 	}
+	/* `:::right` */
+	.align-right {
+		@apply my-[1.6em] text-right;
+		& > :first-child {
+			margin-top: 0;
+		}
+		& > :last-child {
+			margin-bottom: 0;
+		}
+	}
 	.admonition {
 		@apply my-[1.6em] rounded-xl bg-wash px-5 py-4;
 		--focus-gap: var(--color-wash);
