@@ -73,14 +73,17 @@ pnpm run build      # vp build
 
 ## デプロイ
 
-main への push で GitHub Actions が `void connect` → `pnpm run secrets:sync` → `pnpm run deploy` を実行します。PR では check / build / typecheck のみ実行します。
+GitHub Actions は用途別に 3 つのワークフローに分かれています。
+
+- `ci.yml`: PR ごとに `vp run ci`（`check:ci` / `test` / `typecheck` を並列実行 → `build`）を実行する
+- `deploy.yml`: `main` への push（または手動実行）で `pnpm run deploy` を実行する
+- `secrets.yml`: `env/.env.schema`・`app/env.ts`・`scripts/sync-worker-secrets.sh` の変更を `main` に push したとき（または手動実行）に `pnpm run secrets:sync` を実行する
 
 ローカルから行う場合は、先に `env/.env.local` を退避してください（値は SSM から読まれます）。varlock は `env/.env.local` を常に読み込むため、開発用の上書きが本番に載ってしまいます。`secrets:sync` と `deploy` は CI 以外で `env/.env.local` があると中断します。
 
 ```sh
-pnpm exec void connect --platform cloudflare  # 初回のみ (.void/project.json を作る)
-pnpm run secrets:sync  # #secret の 4 つを Worker secrets に一括登録
-pnpm run deploy        # void deploy
+pnpm run secrets:sync  # #secret の値を Worker secrets に一括登録
+pnpm run deploy        # void deploy --platform cloudflare
 ```
 
 初回の `void deploy` はローカルで対話的に実行し、生成された `void.lock.json` をコミットしてから CI に任せてください。

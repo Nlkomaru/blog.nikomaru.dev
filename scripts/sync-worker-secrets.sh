@@ -10,7 +10,9 @@ trap 'rm -f "$secrets_file"' EXIT
 varlock load --format json --filter '#secret' |
 	node -e 'const e=JSON.parse(require("fs").readFileSync(0,"utf8"));process.stdout.write(JSON.stringify({secrets:Object.fromEntries(Object.entries(e).map(([k,v])=>[k,{name:k,type:"secret_text",text:v}]))}))' \
 		>"$secrets_file"
-varlock run --inject vars --filter '#deploy' -- cf workers secrets bulk-edit --worker blog-nikomaru-dev --file "$secrets_file"
-# The API answers 200 even when it changed nothing, so check that every key exists now.
-varlock run --inject vars --filter '#deploy' -- cf workers secrets list --worker blog-nikomaru-dev |
-	node -e 'const fs=require("fs");const have=new Set(JSON.parse(fs.readFileSync(0,"utf8")).map((s)=>s.name));const missing=Object.keys(JSON.parse(fs.readFileSync(process.argv[1],"utf8")).secrets).filter((k)=>!have.has(k));if(missing.length){console.error("Worker secrets missing after sync: "+missing.join(", "));process.exit(1)}' "$secrets_file"
+varlock run --inject vars --filter '#deploy' -- sh -eu -c '
+	cf workers secrets bulk-edit --worker blog-nikomaru-dev --file "$1"
+	# The API answers 200 even when it changed nothing, so check that every key exists now.
+	cf workers secrets list --worker blog-nikomaru-dev |
+		node -e '\''const fs=require("fs");const have=new Set(JSON.parse(fs.readFileSync(0,"utf8")).map((s)=>s.name));const missing=Object.keys(JSON.parse(fs.readFileSync(process.argv[1],"utf8")).secrets).filter((k)=>!have.has(k));if(missing.length){console.error("Worker secrets missing after sync: "+missing.join(", "));process.exit(1)}'\'' "$1"
+' _ "$secrets_file"

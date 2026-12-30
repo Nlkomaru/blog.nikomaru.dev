@@ -41,4 +41,13 @@ export default defineConfig({
 	lint: {
 		ignorePatterns,
 	},
+	run: {
+		tasks: {
+			ci: {
+				command: "vp build",
+				dependsOn: ["check:ci", "test", "typecheck"],
+				cache: false,
+			},
+		},
+	},
 });
