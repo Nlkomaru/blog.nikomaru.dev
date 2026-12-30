@@ -602,9 +602,15 @@
 			}
 		}
 	}
-	/* `:::right` */
-	.align-right {
-		@apply my-[1.6em] text-right;
+	/* `:::center`, `:::right` (app/lib/alignments.ts) */
+	.aligned {
+		@apply my-[1.6em];
+		&[data-align="center"] {
+			@apply text-center;
+		}
+		&[data-align="right"] {
+			@apply text-right;
+		}
 		& > :first-child {
 			margin-top: 0;
 		}
@@ -707,10 +713,10 @@
 	border: 0;
 	padding: calc(var(--spacing) * 4) calc(var(--spacing) * 7);
 }
-.page .mdxeditor-root-contenteditable blockquote > :last-child .align-right {
+.page .mdxeditor-root-contenteditable blockquote > :last-child .aligned {
 	margin-bottom: 0;
 }
-.page .mdxeditor-root-contenteditable .align-right [class*="_nestedEditor_"] {
+.page .mdxeditor-root-contenteditable .aligned [class*="_nestedEditor_"] {
 	padding: 0;
 	& > p + p {
 		margin-top: 1.6em;

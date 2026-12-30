@@ -5,6 +5,7 @@ import {
 	type HagakiDirectiveProps,
 	HagakiMarkdown,
 } from "@morinoparty/hagaki/react/mdx";
+import { ALIGNMENTS, type Alignment } from "../lib/alignments";
 import { citedIds, replaceCites } from "../lib/bibliography";
 import { ARTICLE_COMPONENTS, CITE_HREF } from "./article-elements";
 
@@ -25,11 +26,16 @@ function HagakiAdmonition({ kind, children }: HagakiAdmonitionProps) {
 	);
 }
 
-function AlignRight({ children }: HagakiDirectiveProps) {
-	return <div className="align-right">{children}</div>;
-}
+const aligned = (name: Alignment) =>
+	function Aligned({ children }: HagakiDirectiveProps) {
+		return (
+			<div className="aligned" data-align={name}>
+				{children}
+			</div>
+		);
+	};
 
-const DIRECTIVES = { right: AlignRight };
+const DIRECTIVES = Object.fromEntries(ALIGNMENTS.map(({ name }) => [name, aligned(name)]));
 
 /** `<Cite />` を文献一覧へのリンクにする。hagaki は未知の JSX を文字のまま出すため、描画の前に行う。 */
 function linkCites(markdown: string): string {

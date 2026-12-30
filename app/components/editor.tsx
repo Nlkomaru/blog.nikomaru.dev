@@ -1,7 +1,7 @@
 import "@mdxeditor/editor/style.css";
 import { defaultPlugins, HagakiEditor, type MDXEditorMethods } from "@morinoparty/hagaki/editor";
 import { type RefObject, useEffect, useState } from "react";
-import { alignRightDescriptor } from "./align-right";
+import { alignDescriptors } from "./align";
 import { blockGapPlugin } from "./block-gap";
 import { citePlugin } from "./cite";
 import { editorI18n } from "./editor-i18n";
@@ -47,7 +47,7 @@ export function Editor({
 		...defaultPlugins({
 			imagePreviewUrlFor,
 			imagePreviewHandler: onImagePreview,
-			directiveDescriptors: [alignRightDescriptor],
+			directiveDescriptors: alignDescriptors,
 		}),
 		citePlugin({ insertRef: insertCiteRef }),
 		imageMenuPlugin(),
