@@ -4,6 +4,7 @@ import { routeUrl } from "void/routes";
 import { Citation } from "~/components/citation";
 import { PostActions } from "~/components/post-actions";
 import { PostBody } from "~/components/post-body";
+import { ReferenceList } from "~/components/reference-list";
 import { RelatedPosts } from "~/components/related-posts";
 import { toBibtex } from "../../lib/bibtex";
 import { formatDate } from "../../lib/format-date";
@@ -52,6 +53,7 @@ export default function PostPage(post: Props) {
 				cdnBaseUrl={post.cdnBaseUrl}
 				className="article"
 			/>
+			<ReferenceList references={post.references} />
 			<RelatedPosts graph={post.related} cdnBaseUrl={post.cdnBaseUrl} />
 			<Citation bibtex={toBibtex(post)} />
 		</article>

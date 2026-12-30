@@ -162,8 +162,26 @@
 	.related-caption {
 		@apply line-clamp-2 h-[2lh] text-center text-xs leading-relaxed;
 	}
+	.reference-panel {
+		@apply mt-10;
+	}
+	.reference-item {
+		@apply flex min-w-0 grow cursor-pointer gap-1 rounded-lg px-2 py-1.5 text-left hover:bg-wash;
+	}
+	.reference-entry {
+		@apply -mx-2 flex scroll-mt-8 rounded-lg px-2 py-1;
+		&:target {
+			@apply bg-wash;
+		}
+	}
+	.reference-link {
+		@apply underline decoration-faint underline-offset-[3px] hover:decoration-ink;
+	}
 	/* .page (680px) leaves 300px on each side from here up. */
 	@media (min-width: 1280px) {
+		.reference-panel {
+			@apply fixed top-28 right-4 mt-0 max-h-[calc(100vh-10rem)] w-64 overflow-y-auto px-1;
+		}
 		.related-graph {
 			@apply fixed right-6 bottom-4;
 		}
@@ -286,6 +304,9 @@
 				outline-offset: 1px;
 				box-shadow: 0 0 0 3px var(--focus-halo);
 			}
+		}
+		& .cite {
+			@apply text-[0.85em] text-sub tabular-nums no-underline hover:text-ink;
 		}
 		& blockquote {
 			@apply rounded-xl bg-wash px-5 py-4 text-sub;

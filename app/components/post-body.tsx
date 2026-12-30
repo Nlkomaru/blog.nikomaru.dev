@@ -4,6 +4,8 @@ import {
 	type HagakiAdmonitionProps,
 	HagakiMarkdown,
 } from "@morinoparty/hagaki/react/mdx";
+import type { ComponentProps } from "react";
+import { citedIds, replaceCites } from "../lib/bibliography";
 
 const ADMONITION_LABELS: Record<AdmonitionKind, string> = {
 	note: "メモ",
@@ -22,6 +24,25 @@ function HagakiAdmonition({ kind, children }: HagakiAdmonitionProps) {
 	);
 }
 
+/** `linkCites` が作ったリンクだけを `[1]` の見た目にする。 */
+function BodyLink({ href, children, ...props }: ComponentProps<"a">) {
+	const cite = href?.startsWith(CITE_HREF);
+	return (
+		<a {...props} href={href} className={cite ? "cite" : undefined}>
+			{cite ? <>[{children}]</> : children}
+		</a>
+	);
+}
+
+const COMPONENTS = { a: BodyLink };
+const CITE_HREF = "#ref-";
+
+/** `<Cite />` を文献一覧へのリンクにする。hagaki は未知の JSX を文字のまま出すため、描画の前に行う。 */
+function linkCites(markdown: string): string {
+	const ids = citedIds(markdown);
+	return replaceCites(markdown, (id) => `[${ids.indexOf(id) + 1}](${CITE_HREF}${id})`);
+}
+
 export interface PostBodyProps {
 	markdown: string;
 	/** 記事 uuid — `<Image>` の URL 解決(articleId)に使う。 */
@@ -34,7 +55,11 @@ export function PostBody({ markdown, articleId, cdnBaseUrl, className }: PostBod
 	return (
 		<div className={className}>
 			<HagakiImageConfig articleId={articleId} cdnBaseUrl={cdnBaseUrl}>
-				<HagakiMarkdown source={markdown} admonition={HagakiAdmonition} />
+				<HagakiMarkdown
+					source={linkCites(markdown)}
+					admonition={HagakiAdmonition}
+					components={COMPONENTS}
+				/>
 			</HagakiImageConfig>
 		</div>
 	);
