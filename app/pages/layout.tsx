@@ -9,6 +9,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 		<div className="page">
 			<header className="site-header flex items-center gap-5 py-8 text-sm sm:py-10">
 				<Link href="/" className="site-title mr-auto">
+					<span aria-hidden="true" className="site-mark" />
 					にこまるのぶろぐ
 				</Link>
 				{session?.isAuthor && (

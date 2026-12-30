@@ -82,3 +82,29 @@ export function toJstDateOnly(input: Date | string): string {
 		? jstDateOnlyFormatter.format(new Date())
 		: jstDateOnlyFormatter.format(date);
 }
+
+/**
+ * ISO 8601 日時文字列または `YYYY-MM-DD` 文字列から日本時間（Asia/Tokyo）の 4 桁の年を取り出す。
+ */
+export function extractPostYear(isoOrDate: string | null): string | null {
+	if (!isoOrDate) return null;
+	if (isDateOnly(isoOrDate)) return isoOrDate.slice(0, 4);
+	const date = new Date(isoOrDate);
+	if (Number.isNaN(date.getTime())) return null;
+	return jstDateOnlyFormatter.format(date).slice(0, 4);
+}
+
+/**
+ * ISO 8601 日時文字列または `YYYY-MM-DD` 文字列を日本時間（Asia/Tokyo）の `MM/DD` 形式に整形する。
+ */
+export function formatMonthDay(isoOrDate: string): string {
+	if (!isoOrDate) return isoOrDate;
+	if (isDateOnly(isoOrDate)) {
+		const [, m, d] = isoOrDate.split("-");
+		return `${m}/${d}`;
+	}
+	const date = new Date(isoOrDate);
+	if (Number.isNaN(date.getTime())) return isoOrDate;
+	const [, m, d] = jstDateOnlyFormatter.format(date).split("-");
+	return `${m}/${d}`;
+}

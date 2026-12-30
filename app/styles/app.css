@@ -8,7 +8,13 @@
 	--color-sub: #646d78;
 	--color-faint: #b4bac1;
 	--color-wash: #f2f4f6;
-	--color-focus: #38587a;
+	--color-plate: #fafbfc;
+	--color-rule: #eaedf0;
+	--color-accent: #dc2626;
+	--color-accent-bright: #ef4444;
+	--color-accent-deep: #991919;
+	--color-accent-soft: #fef2f2;
+	--color-focus: #dc2626;
 	--color-taken: #c2410c;
 	--ease-settle: cubic-bezier(0.22, 0.9, 0.3, 1);
 }
@@ -16,8 +22,8 @@
 @layer base {
 	:root {
 		--focus-gap: var(--color-paper);
-		--focus-halo: rgb(56 88 122 / 0.14);
-		--focus-wash: rgb(56 88 122 / 0.07);
+		--focus-halo: rgb(220 38 38 / 0.14);
+		--focus-wash: rgb(220 38 38 / 0.06);
 	}
 	html {
 		background: var(--color-paper);
@@ -30,7 +36,7 @@
 		scrollbar-gutter: stable;
 	}
 	::selection {
-		background: rgb(56 88 122 / 0.16);
+		background: rgb(239 68 68 / 0.16);
 	}
 	:focus:not(:focus-visible) {
 		outline: none;
@@ -77,10 +83,16 @@
 		font-weight: 500;
 	}
 	.site-title {
-		@apply -mx-2.5 -my-1 inline-flex items-center rounded-lg px-2.5 py-1 font-bold text-ink no-underline hover:text-sub;
+		@apply -mx-2.5 -my-1 inline-flex items-center gap-2 rounded-lg px-2.5 py-1 font-bold text-ink no-underline hover:text-sub;
 		&:focus-visible {
 			@apply bg-wash;
 		}
+	}
+	.site-mark {
+		@apply size-1.5 shrink-0 rounded-full bg-accent;
+	}
+	.portfolio-link {
+		@apply text-sub underline decoration-faint decoration-[1.5px] underline-offset-[4px] hover:text-ink hover:decoration-accent;
 	}
 	.title-link {
 		@apply -mx-2.5 -my-1 block w-fit rounded-lg px-2.5 py-1;
@@ -138,13 +150,77 @@
 		&:active {
 			scale: 0.94;
 		}
-		&[aria-current="page"],
+		&[aria-current="page"] {
+			box-shadow:
+				0 0 0 2px var(--color-paper),
+				0 0 0 3.5px var(--color-accent),
+				0 0 0 7px var(--color-paper);
+		}
 		&:hover {
 			box-shadow:
 				0 0 0 2px var(--color-paper),
 				0 0 0 3.5px var(--color-ink),
 				0 0 0 7px var(--color-paper);
 		}
+	}
+	.constellation-stage {
+		@apply mb-12 overflow-hidden rounded-xl border border-rule bg-plate;
+		--focus-gap: var(--color-plate);
+	}
+	.constellation-edge {
+		stroke-dasharray: 1;
+		animation: edge-draw 520ms var(--ease-settle) backwards;
+		transition:
+			stroke 200ms ease,
+			stroke-opacity 200ms ease,
+			stroke-width 200ms ease;
+	}
+	.constellation-node {
+		@apply absolute flex size-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full;
+		animation: node-appear 420ms var(--ease-settle) backwards;
+		&:focus-visible {
+			outline-offset: -2px;
+		}
+	}
+	.constellation-dot {
+		@apply block size-2.5 rounded-full border-[1.75px] border-ink/55 bg-paper;
+		transition:
+			scale 240ms var(--ease-settle),
+			background-color 180ms ease,
+			border-color 180ms ease,
+			box-shadow 180ms ease;
+	}
+	.constellation-node[data-neighbor="true"] .constellation-dot {
+		@apply border-accent/70 bg-accent-soft;
+	}
+	.constellation-node[data-active="true"] .constellation-dot,
+	.constellation-node:hover .constellation-dot,
+	.constellation-node:focus-visible .constellation-dot {
+		@apply size-3 border-accent bg-accent;
+		box-shadow:
+			0 0 0 3px var(--color-plate),
+			0 0 0 4.5px rgb(220 38 38 / 0.42);
+	}
+	.year-heading {
+		@apply mb-4 flex items-center gap-3;
+	}
+	.post-row {
+		@apply grid grid-cols-[4.5rem_1fr] items-baseline gap-3 sm:grid-cols-[5.5rem_1fr] sm:gap-5;
+		&:hover .post-row-dot,
+		&:focus-within .post-row-dot,
+		&[data-highlighted="true"] .post-row-dot {
+			@apply bg-accent;
+		}
+		&[data-related="true"] .post-row-dot {
+			@apply bg-accent/40;
+		}
+		&:hover .title-link,
+		&[data-highlighted="true"] .title-link {
+			@apply text-ink underline decoration-accent/70 decoration-[1.5px] underline-offset-[4px];
+		}
+	}
+	.post-row-dot {
+		@apply inline-block size-1.5 shrink-0 rounded-full bg-faint/60 transition-colors;
 	}
 	/* The chain grows from the current post, one link at a time (animation-delay). */
 	.related-edge {
@@ -175,7 +251,7 @@
 		}
 	}
 	.reference-link {
-		@apply underline decoration-faint underline-offset-[3px] hover:decoration-ink;
+		@apply underline decoration-faint underline-offset-[3px] hover:decoration-accent;
 	}
 	/* .page (680px) leaves 300px on each side from here up. */
 	@media (min-width: 1280px) {
@@ -294,7 +370,7 @@
 			margin-top: 0.3em;
 		}
 		& a {
-			@apply rounded-[4px] underline decoration-faint underline-offset-[3px] hover:decoration-ink;
+			@apply rounded-[4px] underline decoration-faint underline-offset-[3px] hover:decoration-accent;
 			-webkit-box-decoration-break: clone;
 			box-decoration-break: clone;
 			&:focus-visible {

@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vite-plus/test";
 import {
+	extractPostYear,
 	formatDate,
+	formatMonthDay,
 	isDateOnly,
 	postDateSortKey,
 	resolvePostDate,
@@ -57,5 +59,24 @@ describe("resolvePostDate & postDateSortKey", () => {
 		expect(toJstDateOnly("2026-12-05T16:30:00.000Z")).toBe("2026-12-06");
 		expect(toJstDateOnly(new Date("2026-12-05T14:59:59.000Z"))).toBe("2026-12-05");
 		expect(toJstDateOnly("2026-12-01")).toBe("2026-12-01");
+	});
+});
+
+describe("extractPostYear & formatMonthDay", () => {
+	test("extracts JST year and handles invalid or empty input", () => {
+		expect(extractPostYear("2026-12-31T15:30:00.000Z")).toBe("2027");
+		expect(extractPostYear("2026-12-31T14:59:59.000Z")).toBe("2026");
+		expect(extractPostYear("2025-01-01")).toBe("2025");
+		expect(extractPostYear(null)).toBeNull();
+		expect(extractPostYear("")).toBeNull();
+		expect(extractPostYear("not-a-date")).toBeNull();
+	});
+
+	test("formats zero-padded JST MM/DD and leaves invalid strings as-is", () => {
+		expect(formatMonthDay("2026-12-05T16:30:00.000Z")).toBe("12/06");
+		expect(formatMonthDay("2026-12-05T14:59:59.000Z")).toBe("12/05");
+		expect(formatMonthDay("2026-01-09")).toBe("01/09");
+		expect(formatMonthDay("")).toBe("");
+		expect(formatMonthDay("not-a-date")).toBe("not-a-date");
 	});
 });
