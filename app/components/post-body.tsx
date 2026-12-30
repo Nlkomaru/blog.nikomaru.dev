@@ -1,4 +1,4 @@
-import { HagakiImageConfig } from "@morinoparty/hagaki/react";
+import { HagakiImageConfig, type HagakiImageUrlResolver } from "@morinoparty/hagaki/react";
 import {
 	type AdmonitionKind,
 	type HagakiAdmonitionProps,
@@ -49,18 +49,27 @@ function linkCites(markdown: string): string {
 	return replaceCites(markdown, (id) => `[${ids.indexOf(id) + 1}](${CITE_HREF}${id})`);
 }
 
+/** 下書きの画像は CDN にないため、認証付き API から読む。 */
+const draftImageUrl: HagakiImageUrlResolver = ({ articleId, imageId }) =>
+	`/api/posts/image?uuid=${encodeURIComponent(articleId)}&id=${encodeURIComponent(imageId)}`;
+
 export interface PostBodyProps {
 	markdown: string;
 	/** 記事 uuid — `<Image>` の URL 解決(articleId)に使う。 */
 	articleId: string;
 	cdnBaseUrl: string;
+	draft?: boolean;
 	className?: string;
 }
 
-export function PostBody({ markdown, articleId, cdnBaseUrl, className }: PostBodyProps) {
+export function PostBody({ markdown, articleId, cdnBaseUrl, draft, className }: PostBodyProps) {
 	return (
 		<div className={className}>
-			<HagakiImageConfig articleId={articleId} cdnBaseUrl={cdnBaseUrl}>
+			<HagakiImageConfig
+				articleId={articleId}
+				cdnBaseUrl={cdnBaseUrl}
+				urlFor={draft ? draftImageUrl : undefined}
+			>
 				<HagakiMarkdown
 					source={linkCites(markdown)}
 					admonition={HagakiAdmonition}

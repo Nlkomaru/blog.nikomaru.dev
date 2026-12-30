@@ -23,11 +23,15 @@ export default function PostPage(post: Props) {
 					{post.title || post.slug}
 				</h1>
 				<div className="mt-3 flex items-center gap-4 text-sm text-sub">
+					{post.draft && <span className="draft-badge">下書き</span>}
 					{post.created && <time className="tabular-nums">{formatDate(post.created)}</time>}
 					{session?.isAuthor && (
 						<>
 							<Link
-								href={routeUrl("/posts/[slug]/edit", { params: { slug: post.slug } })}
+								href={routeUrl("/posts/[slug]/edit", {
+									params: { slug: post.slug },
+									query: post.draft ? { uuid: post.uuid } : undefined,
+								})}
 								className="nav-link"
 							>
 								編集
@@ -35,7 +39,7 @@ export default function PostPage(post: Props) {
 							<PostActions
 								uuid={post.uuid}
 								title={post.title || post.slug}
-								canUnpublish
+								canUnpublish={!post.draft}
 								onError={setError}
 							/>
 						</>
@@ -51,11 +55,12 @@ export default function PostPage(post: Props) {
 				markdown={post.body}
 				articleId={post.uuid}
 				cdnBaseUrl={post.cdnBaseUrl}
+				draft={post.draft}
 				className="article"
 			/>
 			<ReferenceList references={post.references} />
 			<RelatedPosts graph={post.related} cdnBaseUrl={post.cdnBaseUrl} />
-			<Citation bibtex={toBibtex(post)} />
+			{!post.draft && <Citation bibtex={toBibtex(post)} />}
 		</article>
 	);
 }

@@ -54,9 +54,7 @@ export default function PostsPage({ drafts, posts, constellation }: Props) {
 							{drafts.map((draft) => (
 								<li key={draft.uuid} className="post-row">
 									<div className="flex h-[1.485rem] items-center sm:h-[1.55rem]">
-										<span className="inline-flex items-center rounded-full bg-accent-soft px-2.5 py-1 text-xs leading-none font-medium text-accent-deep">
-											下書き
-										</span>
+										<span className="draft-badge">下書き</span>
 									</div>
 									<div>
 										<Link
