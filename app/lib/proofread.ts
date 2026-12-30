@@ -71,3 +71,45 @@ export function suggestionDiff({ before, after }: Suggestion) {
 		tail: rest.slice(0, CONTEXT).join("") + (rest.length > CONTEXT ? "…" : ""),
 	};
 }
+
+/** OpenRouter の Chat Completions 応答から校正の提案を取り出す。 */
+export function parseProofreadCompletion(data: unknown): Suggestion[] {
+	const choice = (
+		data as {
+			choices?: { finish_reason?: unknown; message?: { content?: unknown } }[];
+		} | null
+	)?.choices?.[0];
+	if (choice?.finish_reason !== "stop") {
+		throw new Error(`no usable output: ${String(choice?.finish_reason)}`);
+	}
+	const content = choice.message?.content;
+	if (typeof content !== "string" || !content.trim()) {
+		throw new Error("no usable output: empty content");
+	}
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(content);
+	} catch {
+		throw new Error("no usable output: invalid JSON");
+	}
+	const suggestions = (parsed as { suggestions?: unknown } | null)?.suggestions;
+	if (!Array.isArray(suggestions)) {
+		throw new Error("no usable output: missing suggestions array");
+	}
+	return suggestions.map((item) => {
+		if (
+			typeof item !== "object" ||
+			item === null ||
+			typeof (item as Suggestion).before !== "string" ||
+			typeof (item as Suggestion).after !== "string" ||
+			typeof (item as Suggestion).reason !== "string"
+		) {
+			throw new Error("no usable output: invalid suggestion item");
+		}
+		return {
+			before: (item as Suggestion).before,
+			after: (item as Suggestion).after,
+			reason: (item as Suggestion).reason,
+		};
+	});
+}

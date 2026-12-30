@@ -1,5 +1,10 @@
 import { describe, expect, test } from "vite-plus/test";
-import { applySuggestion, suggestionDiff, usableSuggestions } from "./proofread";
+import {
+	applySuggestion,
+	parseProofreadCompletion,
+	suggestionDiff,
+	usableSuggestions,
+} from "./proofread";
 
 const suggest = (before: string, after: string) => ({ before, after, reason: "" });
 
@@ -83,5 +88,54 @@ describe("suggestionDiff", () => {
 			tail: "",
 		});
 		expect(suggestionDiff(suggest("にをお", "にお"))).toMatchObject({ removed: "を", added: "" });
+	});
+});
+
+describe("parseProofreadCompletion", () => {
+	test("parses valid structured completion responses", () => {
+		const suggestions = [{ before: "取る", after: "撮る", reason: "誤変換" }];
+		const data = {
+			choices: [
+				{
+					finish_reason: "stop",
+					message: { content: JSON.stringify({ suggestions }) },
+				},
+			],
+		};
+		expect(parseProofreadCompletion(data)).toEqual(suggestions);
+	});
+
+	test("rejects truncated, empty, invalid JSON, or malformed items", () => {
+		expect(() =>
+			parseProofreadCompletion({
+				choices: [{ finish_reason: "length", message: { content: '{"suggestions":[]}' } }],
+			}),
+		).toThrow("length");
+		expect(() => parseProofreadCompletion({ choices: [] })).toThrow("no usable output");
+		expect(() =>
+			parseProofreadCompletion({
+				choices: [{ finish_reason: "stop", message: { content: "  " } }],
+			}),
+		).toThrow("empty content");
+		expect(() =>
+			parseProofreadCompletion({
+				choices: [{ finish_reason: "stop", message: { content: "{not json" } }],
+			}),
+		).toThrow("invalid JSON");
+		expect(() =>
+			parseProofreadCompletion({
+				choices: [{ finish_reason: "stop", message: { content: '{"items":[]}' } }],
+			}),
+		).toThrow("missing suggestions array");
+		expect(() =>
+			parseProofreadCompletion({
+				choices: [
+					{
+						finish_reason: "stop",
+						message: { content: '{"suggestions":[{"before":"a","after":1,"reason":"x"}]}' },
+					},
+				],
+			}),
+		).toThrow("invalid suggestion item");
 	});
 });
