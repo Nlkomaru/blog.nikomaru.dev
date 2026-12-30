@@ -106,23 +106,27 @@
 	.related-posts {
 		@apply mt-20;
 	}
-	.related-graph {
-		@apply hidden;
+	.related-heading {
+		@apply text-sm font-bold text-sub;
 	}
-	/* .page (680px) leaves 300px on each side from here up. */
-	@media (min-width: 1280px) {
-		.related-graph {
-			@apply fixed right-6 bottom-4 block text-sub;
+	.related-graph {
+		@apply mx-auto text-sub;
+	}
+	.related-list {
+		@apply mt-4 space-y-3 text-sm leading-relaxed;
+		& .title-link {
+			@apply flex items-center gap-3;
 		}
-		.related-list {
-			@apply hidden;
-		}
+	}
+	.related-face {
+		@apply flex size-6 shrink-0 items-center justify-center rounded-full bg-wash text-xs font-bold text-sub;
 	}
 	.related-node {
 		@apply absolute flex size-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-wash text-xs font-bold text-sub;
 		/* The gap that keeps the lines off the circles. */
 		box-shadow: 0 0 0 5px var(--color-paper);
 		view-transition-class: node;
+		animation: node-appear 450ms var(--ease-settle) backwards;
 		transition:
 			scale 300ms var(--ease-settle),
 			box-shadow 200ms ease;
@@ -133,9 +137,6 @@
 		}
 		&:active {
 			scale: 0.94;
-		}
-		& img {
-			@apply size-full rounded-full object-cover;
 		}
 		&[aria-current="page"],
 		&:hover {
@@ -148,10 +149,7 @@
 	/* The chain grows from the current post, one link at a time (animation-delay). */
 	.related-edge {
 		stroke-dasharray: 1;
-		animation: edge-draw 320ms var(--ease-settle) backwards;
-	}
-	.related-node-new {
-		animation: node-appear 320ms var(--ease-settle) backwards;
+		animation: edge-draw 450ms var(--ease-settle) backwards;
 	}
 	/* Stays in place while the page below it changes. */
 	.site-header {
@@ -163,6 +161,32 @@
 	/* Two lines are reserved so the graph stays put while titles change. */
 	.related-caption {
 		@apply line-clamp-2 h-[2lh] text-center text-xs leading-relaxed;
+	}
+	/* .page (680px) leaves 300px on each side from here up. */
+	@media (min-width: 1280px) {
+		.related-graph {
+			@apply fixed right-6 bottom-4;
+		}
+		.related-heading,
+		.related-list {
+			@apply hidden;
+		}
+		.related-node-kept {
+			animation: none;
+		}
+	}
+	@media (width < 1280px) {
+		.related-caption {
+			@apply hidden;
+		}
+		/* Below the article: wait until the graph is on screen. */
+		.related-graph:not([data-seen]) :is(.related-node, .related-edge) {
+			animation-play-state: paused;
+		}
+		/* The next page starts at the top, so there is no new position to slide to. */
+		.related-node {
+			view-transition-name: none !important;
+		}
 	}
 	.btn {
 		@apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-ink px-6 py-2 text-sm font-bold text-paper hover:bg-sub disabled:pointer-events-none disabled:opacity-40;
@@ -285,6 +309,11 @@
 		& img {
 			@apply h-auto max-w-full rounded-lg;
 		}
+		/* hagaki sets display: inline-block inline, which leaves small images on the left. */
+		& [data-hagaki-img] {
+			display: block !important;
+			margin: 1.6em auto;
+		}
 		& hr {
 			@apply my-12 border-0 text-center;
 			&::after {
@@ -338,15 +367,15 @@
  */
 /* One after the other: two texts on top of each other are unreadable. */
 ::view-transition-old(root) {
-	animation-duration: 90ms;
+	animation-duration: 170ms;
 }
 ::view-transition-new(root) {
-	animation-duration: 240ms;
-	animation-delay: 70ms;
+	animation-duration: 420ms;
+	animation-delay: 130ms;
 }
 ::view-transition-group(*.title),
 ::view-transition-group(*.node) {
-	animation-duration: 420ms;
+	animation-duration: 650ms;
 	animation-timing-function: var(--ease-settle);
 }
 /* A title on both pages: only the new one travels, scaled by its height. */
@@ -361,10 +390,10 @@
 /* A title on one page only fades with that page. */
 ::view-transition-old(*.title):only-child {
 	display: block;
-	animation-duration: 90ms;
+	animation-duration: 170ms;
 }
 ::view-transition-new(*.title):only-child {
-	animation: 240ms ease 70ms both -ua-view-transition-fade-in;
+	animation: 420ms ease 130ms both -ua-view-transition-fade-in;
 }
 
 /*
