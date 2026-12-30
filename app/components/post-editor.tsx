@@ -88,7 +88,6 @@ export function PostEditor({
 	const router = useRouter();
 	const editorRef = useRef<MDXEditorMethods | null>(null);
 	const insertCiteRef = useRef<((id: string) => void) | null>(null);
-	const insertAlignRightRef = useRef<(() => void) | null>(null);
 	const fileInputRef = useRef<HTMLInputElement | null>(null);
 	const [post, setPost] = useState<PostDetail>(initial);
 	// The body as it lives on GitHub; diffed at save time to delete removed images.
@@ -355,7 +354,7 @@ export function PostEditor({
 						<Editor
 							editorRef={editorRef}
 							insertCiteRef={insertCiteRef}
-							insertAlignRightRef={insertAlignRightRef}
+							onPickImage={() => fileInputRef.current?.click()}
 							onReady={handleEditorReady}
 							markdown={post.body}
 							onChange={(body) => {
@@ -415,55 +414,6 @@ export function PostEditor({
 							e.target.value = "";
 						}}
 					/>
-					<button
-						type="button"
-						className="ghost-btn"
-						disabled={!editorReady}
-						onClick={() => fileInputRef.current?.click()}
-					>
-						<svg
-							aria-hidden="true"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							strokeWidth="2"
-							strokeLinecap="round"
-							strokeLinejoin="round"
-							className="size-4 shrink-0"
-						>
-							<path d="M16 5h6" />
-							<path d="M19 2v6" />
-							<path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5" />
-							<path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
-							<circle cx="9" cy="9" r="2" />
-						</svg>
-						<span>画像</span>
-					</button>
-					<button
-						type="button"
-						className="ghost-btn"
-						disabled={!editorReady}
-						onClick={() =>
-							editorRef.current?.focus(() => insertAlignRightRef.current?.(), {
-								defaultSelection: "rootEnd",
-							})
-						}
-					>
-						<svg
-							aria-hidden="true"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							strokeWidth="2"
-							strokeLinecap="round"
-							className="size-4 shrink-0"
-						>
-							<path d="M3 5h18" />
-							<path d="M9 12h12" />
-							<path d="M7 19h14" />
-						</svg>
-						<span>右揃え</span>
-					</button>
 					<button
 						type="button"
 						className="ghost-btn"

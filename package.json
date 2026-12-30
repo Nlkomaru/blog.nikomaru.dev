@@ -19,7 +19,7 @@
 		"@jsquash/avif": "2.1.1",
 		"@mdxeditor/editor": "4.6.8",
 		"@mdxeditor/gurx": "1.2.4",
-		"@morinoparty/hagaki": "0.7.0",
+		"@morinoparty/hagaki": "0.7.1",
 		"@void/react": "1.19.0",
 		"better-auth": "1.7.31",
 		"hono": "5.0.5",

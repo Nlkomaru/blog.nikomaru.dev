@@ -1,3 +1,4 @@
+import { type HagakiImageProps, Image } from "@morinoparty/hagaki/react";
 import {
 	Children,
 	type ComponentProps,
@@ -28,8 +29,14 @@ const strong = breaking("strong");
 const em = breaking("em");
 const del = breaking("del");
 
+/** ポラロイドの余白に、画像の説明を出す。 */
+function ArticleImage(props: HagakiImageProps) {
+	return <Image {...props} extra={{ ...props.extra, caption: props.alt ?? "" }} />;
+}
+
 /** `HagakiMarkdown` に渡す、記事本文の要素。 */
 export const ARTICLE_COMPONENTS = {
+	Image: ArticleImage,
 	a: BodyLink,
 	p: breaking("p"),
 	li: breaking("li"),

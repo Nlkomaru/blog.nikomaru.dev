@@ -381,6 +381,31 @@
 			@apply bg-wash text-ink;
 		}
 	}
+	.floating-menu {
+		@apply absolute z-30 flex max-w-[calc(100vw-1rem)] flex-wrap items-center gap-0.5 rounded-xl border border-ink/10 bg-paper p-1 shadow-[0_10px_30px_-10px_rgb(29_37_44_/_0.25)];
+	}
+	.floating-plus {
+		@apply rounded-full border-transparent p-0 shadow-none;
+		& .menu-btn {
+			@apply rounded-full text-base;
+		}
+	}
+	.menu-btn {
+		@apply inline-flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-lg px-2 text-xs whitespace-nowrap text-sub hover:bg-wash hover:text-ink;
+		&[aria-pressed="true"] {
+			@apply bg-wash font-bold text-ink;
+		}
+	}
+	.menu-separator {
+		@apply mx-1 h-4 w-px bg-rule;
+	}
+	.menu-input {
+		@apply h-8 w-full min-w-0 rounded-lg bg-wash px-2 text-xs placeholder:text-faint;
+	}
+	.image-editor[data-open] [data-hagaki-img] {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 3px;
+	}
 	.draft-badge {
 		@apply inline-flex items-center rounded-full bg-accent-soft px-2.5 py-1 text-xs leading-none font-medium text-accent-deep;
 	}
@@ -514,6 +539,52 @@
 		}
 		& [data-hagaki-img]:active {
 			cursor: grabbing;
+		}
+		/* Image styles: one rule per value in app/lib/image-styles.ts. */
+		& [data-size="small"] {
+			max-width: min(100%, max(40%, 11rem)) !important;
+		}
+		& [data-size="medium"] {
+			max-width: min(100%, max(65%, 16rem)) !important;
+		}
+		& [data-frame="border"] {
+			border: 6px solid var(--color-paper);
+			aspect-ratio: auto !important;
+			box-shadow:
+				0 0 0 1px var(--color-rule),
+				0 4px 14px -4px rgb(29 37 44 / 0.22);
+		}
+		& [data-frame="polaroid"] {
+			padding: 10px 10px 12px;
+			border-radius: 3px !important;
+			background: var(--color-paper) !important;
+			aspect-ratio: auto !important;
+			line-height: 1.5 !important;
+			text-align: center;
+			rotate: -2deg;
+			box-shadow:
+				0 0 0 1px var(--color-rule),
+				0 8px 20px -8px rgb(29 37 44 / 0.3);
+			& img {
+				border-radius: 1px;
+			}
+			/* The blurred placeholder would cover the margins. */
+			& img[aria-hidden] {
+				display: none;
+			}
+			&::after {
+				@apply block pt-2.5 text-[0.82em] text-sub;
+				min-height: 2.6em;
+				content: attr(data-caption);
+			}
+		}
+		& [data-frame="circle"] {
+			border-radius: 50% !important;
+			aspect-ratio: 1 !important;
+			& img {
+				height: 100% !important;
+				object-fit: cover;
+			}
 		}
 		& hr {
 			@apply my-12 border-0 text-center;
