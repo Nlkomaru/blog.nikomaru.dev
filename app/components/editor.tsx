@@ -1,11 +1,13 @@
 import "@mdxeditor/editor/style.css";
 import { defaultPlugins, HagakiEditor, type MDXEditorMethods } from "@morinoparty/hagaki/editor";
 import { type RefObject, useEffect, useState } from "react";
-import { alignRightDescriptor, alignRightPlugin } from "./align-right";
+import { alignRightDescriptor } from "./align-right";
 import { blockGapPlugin } from "./block-gap";
 import { citePlugin } from "./cite";
 import { editorI18n } from "./editor-i18n";
 import { imageDragPlugin } from "./image-drag";
+import { imageMenuPlugin } from "./image-menu";
+import { textMenuPlugin } from "./text-menu";
 
 export interface EditorProps {
 	markdown: string;
@@ -14,8 +16,8 @@ export interface EditorProps {
 	editorRef: RefObject<MDXEditorMethods | null>;
 	/** カーソル位置に `<Cite />` を入れる関数の受け渡し先 */
 	insertCiteRef: RefObject<((id: string) => void) | null>;
-	/** カーソル位置に `:::right` を入れる関数の受け渡し先 */
-	insertAlignRightRef: RefObject<(() => void) | null>;
+	/** 画像ファイルの選択を開く。選んだ画像は PostEditor が挿入する。 */
+	onPickImage: () => void;
 	/** エディタのマウント完了時に呼ばれるコールバック */
 	onReady?: () => void;
 	/** エディタ内のエラー通知 */
@@ -29,7 +31,7 @@ export interface EditorProps {
 export function Editor({
 	onReady,
 	insertCiteRef,
-	insertAlignRightRef,
+	onPickImage,
 	imagePreviewUrlFor,
 	onImagePreview,
 	...props
@@ -44,9 +46,10 @@ export function Editor({
 			imagePreviewHandler: onImagePreview,
 			directiveDescriptors: [alignRightDescriptor],
 		}),
-		alignRightPlugin({ insertRef: insertAlignRightRef }),
 		citePlugin({ insertRef: insertCiteRef }),
+		imageMenuPlugin(),
 		imageDragPlugin(),
+		textMenuPlugin({ onPickImage }),
 		blockGapPlugin(),
 	]);
 
