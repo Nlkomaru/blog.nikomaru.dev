@@ -1,5 +1,6 @@
 import {
 	$createDirectiveNode,
+	$isDirectiveNode,
 	activeEditor$,
 	exportLexicalTreeToMdast,
 	exportVisitors$,
@@ -9,6 +10,7 @@ import {
 	rootEditor$,
 } from "@mdxeditor/editor";
 import type { Realm } from "@mdxeditor/gurx";
+import type { Alignment } from "../lib/alignments";
 
 type Editor = lexical.LexicalEditor;
 
@@ -81,8 +83,8 @@ function focusNested(editor: Editor, key: string, frames = 30) {
 	});
 }
 
-/** 選んだ段落を `:::right` に入れる。 */
-export function alignRight(realm: Realm) {
+/** 選んだ段落を `:::right` などに入れる。 */
+export function align(realm: Realm, name: Alignment) {
 	updateActive(realm, (editor) => {
 		const blocks = $selectedBlocks();
 		if (!blocks[0]) return;
@@ -99,7 +101,7 @@ export function alignRight(realm: Realm) {
 		});
 		const node = $createDirectiveNode({
 			type: "containerDirective",
-			name: "right",
+			name,
 			children: children as never,
 		});
 		lexical.$setSelection(null);
@@ -108,8 +110,16 @@ export function alignRight(realm: Realm) {
 	});
 }
 
-/** カーソルのある `:::right` を、普通の段落に戻す。 */
-export function unalignRight(realm: Realm, element: Element) {
+/** カーソルのある `:::right` などを、別の揃え方に変える。 */
+export function changeAlign(realm: Realm, element: Element, name: Alignment) {
+	realm.getValue(rootEditor$)?.update(() => {
+		const directive = lexical.$getNearestNodeFromDOMNode(element);
+		if ($isDirectiveNode(directive)) directive.setMdastNode({ ...directive.getMdastNode(), name });
+	});
+}
+
+/** カーソルのある `:::right` などを、普通の段落に戻す。 */
+export function unalign(realm: Realm, element: Element) {
 	const root = realm.getValue(rootEditor$);
 	const nested = realm.getValue(activeEditor$);
 	if (!root || !nested || nested === root) return;

@@ -9,7 +9,8 @@ import {
 } from "@mdxeditor/editor";
 import { useCellValue, useRealm } from "@mdxeditor/gurx";
 import { useEffect, useRef, useState } from "react";
-import { alignRight, unalignRight } from "./editor-blocks";
+import { ALIGNMENTS } from "../lib/alignments";
+import { align, changeAlign, unalign } from "./editor-blocks";
 import { FloatingMenu, MenuButton } from "./floating-menu";
 
 interface TextMenuParams {
@@ -86,15 +87,23 @@ function TextMenu({ onPickImage, onImprove }: TextMenuParams) {
 	}, [realm]);
 
 	if (!target) return null;
-	const aligned = target.element.closest(".align-right");
-	const alignButton = (
-		<MenuButton
-			pressed={Boolean(aligned)}
-			onClick={() => (aligned ? unalignRight(realm, aligned) : alignRight(realm))}
-		>
-			右揃え
-		</MenuButton>
-	);
+	const aligned = target.element.closest<HTMLElement>(".aligned");
+	const alignButtons = ALIGNMENTS.map(({ name, label }) => {
+		const pressed = aligned?.dataset.align === name;
+		return (
+			<MenuButton
+				key={name}
+				pressed={pressed}
+				onClick={() => {
+					if (!aligned) align(realm, name);
+					else if (pressed) unalign(realm, aligned);
+					else changeAlign(realm, aligned, name);
+				}}
+			>
+				{label}
+			</MenuButton>
+		);
+	});
 
 	if (target.kind === "empty") {
 		const { element } = target;
@@ -116,7 +125,7 @@ function TextMenu({ onPickImage, onImprove }: TextMenuParams) {
 				{open ? (
 					<>
 						<MenuButton onClick={onPickImage}>画像</MenuButton>
-						{alignButton}
+						{alignButtons}
 					</>
 				) : (
 					<MenuButton aria-label="ブロックを追加" onClick={() => setOpen(true)}>
@@ -145,7 +154,7 @@ function TextMenu({ onPickImage, onImprove }: TextMenuParams) {
 			>
 				<s>S</s>
 			</MenuButton>
-			{alignButton}
+			{alignButtons}
 			<MenuButton
 				onClick={() => {
 					const selection = realm
