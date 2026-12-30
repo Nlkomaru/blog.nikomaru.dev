@@ -318,7 +318,9 @@
 			@apply fixed top-28 right-4 mt-0 max-h-[calc(100vh-10rem)] w-64 overflow-y-auto px-1;
 		}
 		.related-graph {
-			@apply fixed right-6 bottom-4;
+			@apply fixed bottom-4;
+			/* Centers the 240px graph between the text (308px from the middle) and the right edge. */
+			right: calc(25% - 274px);
 		}
 		.related-heading,
 		.related-list {
