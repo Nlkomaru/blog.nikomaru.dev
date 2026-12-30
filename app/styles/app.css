@@ -83,13 +83,10 @@
 		font-weight: 500;
 	}
 	.site-title {
-		@apply -mx-2.5 -my-1 inline-flex items-center gap-2 rounded-lg px-2.5 py-1 font-bold text-ink no-underline hover:text-sub;
+		@apply -mx-2.5 -my-1 inline-flex items-center rounded-lg px-2.5 py-1 font-bold text-ink no-underline hover:text-sub;
 		&:focus-visible {
 			@apply bg-wash;
 		}
-	}
-	.site-mark {
-		@apply size-1.5 shrink-0 rounded-full bg-accent;
 	}
 	.title-link {
 		@apply -mx-2.5 -my-1 block w-fit rounded-lg px-2.5 py-1;
