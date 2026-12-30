@@ -39,18 +39,6 @@ export default function PostsPage({ drafts, posts, constellation }: Props) {
 
 	return (
 		<div>
-			<div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm text-sub">
-				<p>日々の出来事や考えたことの記録。</p>
-				<a
-					href="https://www.nikomaru.dev"
-					target="_blank"
-					rel="noopener noreferrer"
-					className="portfolio-link"
-				>
-					nikomaru.dev
-				</a>
-			</div>
-
 			{drafts.length === 0 && posts.length === 0 ? (
 				<p className="text-sub">まだ記事がありません。</p>
 			) : (
