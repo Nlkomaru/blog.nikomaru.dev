@@ -124,6 +124,8 @@ export function PostEditor({ post: initial, isNew, cdnBaseUrl, imagePaths }: Pos
 			// catches up reuses it instead of minting a duplicate article.
 			await router.visit(routeUrl("/posts/[slug]/edit", { params: { slug }, query: { uuid } }), {
 				replace: true,
+				// Same page: a transition would only freeze the editor while typing goes on.
+				viewTransition: false,
 			});
 		} catch (e) {
 			const message =

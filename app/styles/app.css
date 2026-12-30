@@ -10,6 +10,7 @@
 	--color-wash: #f2f4f6;
 	--color-focus: #38587a;
 	--color-taken: #c2410c;
+	--ease-settle: cubic-bezier(0.22, 0.9, 0.3, 1);
 }
 
 @layer base {
@@ -25,6 +26,8 @@
 		line-height: 1.85;
 		letter-spacing: 0.02em;
 		-webkit-text-size-adjust: 100%;
+		/* Short pages have no scrollbar; without this the centered column jumps sideways. */
+		scrollbar-gutter: stable;
 	}
 	::selection {
 		background: rgb(56 88 122 / 0.16);
@@ -47,13 +50,19 @@
 			color 150ms ease,
 			background-color 150ms ease,
 			opacity 150ms ease,
-			box-shadow 150ms ease;
+			box-shadow 150ms ease,
+			scale 200ms var(--ease-settle);
 	}
 	@media (prefers-reduced-motion: reduce) {
 		*,
 		*::before,
 		*::after {
 			transition: none !important;
+			animation: none !important;
+		}
+		::view-transition-group(*),
+		::view-transition-old(*),
+		::view-transition-new(*) {
 			animation: none !important;
 		}
 	}
@@ -113,6 +122,18 @@
 		@apply absolute flex size-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-wash text-xs font-bold text-sub;
 		/* The gap that keeps the lines off the circles. */
 		box-shadow: 0 0 0 5px var(--color-paper);
+		view-transition-class: node;
+		transition:
+			scale 300ms var(--ease-settle),
+			box-shadow 200ms ease;
+		@media (hover: hover) {
+			&:hover {
+				scale: 1.12;
+			}
+		}
+		&:active {
+			scale: 0.94;
+		}
 		& img {
 			@apply size-full rounded-full object-cover;
 		}
@@ -124,12 +145,30 @@
 				0 0 0 7px var(--color-paper);
 		}
 	}
+	/* The chain grows from the current post, one link at a time (animation-delay). */
+	.related-edge {
+		stroke-dasharray: 1;
+		animation: edge-draw 320ms var(--ease-settle) backwards;
+	}
+	.related-node-new {
+		animation: node-appear 320ms var(--ease-settle) backwards;
+	}
+	/* Stays in place while the page below it changes. */
+	.site-header {
+		view-transition-name: site-header;
+	}
+	.moving-title {
+		view-transition-class: title;
+	}
 	/* Two lines are reserved so the graph stays put while titles change. */
 	.related-caption {
 		@apply line-clamp-2 h-[2lh] text-center text-xs leading-relaxed;
 	}
 	.btn {
 		@apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-ink px-6 py-2 text-sm font-bold text-paper hover:bg-sub disabled:pointer-events-none disabled:opacity-40;
+		&:active {
+			scale: 0.97;
+		}
 		&:focus-visible {
 			outline-offset: 2.5px;
 			box-shadow:
@@ -279,6 +318,53 @@
 		@apply text-sm font-bold text-sub;
 		margin: 0 0 0.25em !important;
 	}
+}
+
+@keyframes edge-draw {
+	from {
+		stroke-dashoffset: 1;
+	}
+}
+@keyframes node-appear {
+	from {
+		opacity: 0;
+		scale: 0.4;
+	}
+}
+
+/*
+ * Page changes: a short cross-fade, while the title that was clicked travels to its
+ * place on the next page and the related-post circles slide to their new positions.
+ */
+/* One after the other: two texts on top of each other are unreadable. */
+::view-transition-old(root) {
+	animation-duration: 90ms;
+}
+::view-transition-new(root) {
+	animation-duration: 240ms;
+	animation-delay: 70ms;
+}
+::view-transition-group(*.title),
+::view-transition-group(*.node) {
+	animation-duration: 420ms;
+	animation-timing-function: var(--ease-settle);
+}
+/* A title on both pages: only the new one travels, scaled by its height. */
+::view-transition-old(*.title) {
+	display: none;
+}
+::view-transition-new(*.title) {
+	height: 100%;
+	width: auto;
+	animation: none;
+}
+/* A title on one page only fades with that page. */
+::view-transition-old(*.title):only-child {
+	display: block;
+	animation-duration: 90ms;
+}
+::view-transition-new(*.title):only-child {
+	animation: 240ms ease 70ms both -ua-view-transition-fade-in;
 }
 
 /*

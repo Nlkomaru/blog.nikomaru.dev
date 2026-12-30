@@ -13,7 +13,7 @@ const ignorePatterns = [
 ];
 
 export default defineConfig({
-	plugins: [voidPlugin(), voidReact(), tailwindcss()],
+	plugins: [voidPlugin(), voidReact({ viewTransitions: true }), tailwindcss()],
 	// Matches the GitHub OAuth App's dev callback URL.
 	server: {
 		port: 3000,
