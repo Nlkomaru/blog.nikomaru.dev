@@ -16,7 +16,7 @@
   - DB を持たず、セッションは Cookie キャッシュに載せる
   - 編集ページの loader と保存 API の冒頭で執筆者を検査する
   - コミッター情報はセッションの GitHub login から生成する
-- **関連記事**: 記事ページに内容の近い記事を最大 5 件表示する。`blog-content` のビルドが埋め込みベクトルから作る `related.json` を読む
+- **関連記事**: 近い記事どうしをつないだ図を記事ページの右下に表示する（狭い画面では題名の一覧）。`blog-content` のビルドが埋め込みベクトルから作る `related.json` を読む
 - **varlock**: 環境変数を `env/.env.schema` で定義・検証する
 
 ## ディレクトリ構成
@@ -28,7 +28,7 @@
 | `app/middleware/01.session.ts`  | リクエストごとにセッションを解決する                                               |
 | `app/lib/auth.ts`               | Better Auth 設定と執筆者ガード (`requireAuthor`, `requireAuthorPage`)              |
 | `app/lib/post-editor-server.ts` | 記事の取得と保存 (`posts.save` で本文と AVIF 画像を 1 コミットにする)              |
-| `app/lib/related-posts.ts`      | 関連記事 (`related.json`) の取得                                                   |
+| `app/lib/related-graph.ts`      | `related.json` から関連記事の図（つながりと配置）を作る                            |
 | `app/env.ts`                    | Void に Worker シークレット名を宣言する                                            |
 | `env/.env.schema`               | 環境変数の定義 (varlock)                                                           |
 | `void.config.ts`                | Worker 名、カスタムドメイン、head、公開 Worker vars                                |

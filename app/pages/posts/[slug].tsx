@@ -31,7 +31,7 @@ export default function PostPage(post: Props) {
 				cdnBaseUrl={post.cdnBaseUrl}
 				className="article"
 			/>
-			<RelatedPosts posts={post.related} />
+			<RelatedPosts graph={post.related} cdnBaseUrl={post.cdnBaseUrl} />
 		</article>
 	);
 }

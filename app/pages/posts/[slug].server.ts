@@ -3,17 +3,18 @@ import { defineHandler, defineHead, type InferProps } from "void";
 import type { PageParams } from "void/routes";
 import { resolvePostDate } from "../../lib/format-date";
 import { getHagakiClient } from "../../lib/hagaki";
-import { getRelatedPosts } from "../../lib/related-posts";
+import { buildRelatedGraph } from "../../lib/related-graph";
+import { getRelatedIndex } from "../../lib/related-posts";
 
 export type Props = InferProps<typeof loader>;
 
 export const loader = defineHandler(async (c) => {
 	const { slug } = c.req.param() as PageParams<"/posts/[slug]">;
-	const [post, related] = await Promise.all([
+	const [post, relatedIndex] = await Promise.all([
 		getHagakiClient()
 			.posts.getBySlug(slug)
 			.catch(() => null),
-		getRelatedPosts(),
+		getRelatedIndex(),
 	]);
 	if (!post) return c.notFound();
 	c.header(
@@ -29,7 +30,7 @@ export const loader = defineHandler(async (c) => {
 		description,
 		created,
 		body,
-		related: related[uuid] ?? [],
+		related: buildRelatedGraph(relatedIndex, uuid),
 		cdnBaseUrl: env.HAGAKI_CDN_BASE_URL,
 	};
 });
