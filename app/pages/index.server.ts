@@ -36,6 +36,7 @@ export const loader = defineHandler(async (c) => {
 
 	const posts = published
 		.map((post) => ({
+			uuid: post.uuid,
 			title: post.title,
 			slug: post.slug,
 			created: resolvePostDate(post),

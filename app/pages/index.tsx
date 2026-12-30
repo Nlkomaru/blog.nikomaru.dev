@@ -39,9 +39,15 @@ export default function PostsPage({ drafts, posts }: Props) {
 					<div>
 						<Link
 							href={routeUrl("/posts/[slug]", { params: { slug: post.slug } })}
+							prefetch={["visible", "hover"]}
 							className="title-link post-title text-[1.125rem] leading-snug"
 						>
-							{post.title || post.slug}
+							<span
+								className="moving-title block"
+								style={{ viewTransitionName: `title-${post.uuid}` }}
+							>
+								{post.title || post.slug}
+							</span>
 						</Link>
 					</div>
 				</li>

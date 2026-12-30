@@ -7,7 +7,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 	const { session } = useShared();
 	return (
 		<div className="page">
-			<header className="flex items-center gap-5 py-8 text-sm sm:py-10">
+			<header className="site-header flex items-center gap-5 py-8 text-sm sm:py-10">
 				<Link href="/" className="site-title mr-auto">
 					にこまるのぶろぐ
 				</Link>
