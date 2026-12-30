@@ -63,7 +63,10 @@ const MODEL = "google/gemini-helium";
 
 class RateLimitError extends Error {}
 
-async function requestCompletion(body: string): Promise<Response> {
+/** 普段は数秒で終わる。応答の途中で止まることがあるため、長くは待たずに 1 度だけやり直す。 */
+const ATTEMPT_TIMEOUT_MS = 30_000;
+
+async function requestCompletion(body: string): Promise<unknown> {
 	const init: RequestInit = {
 		method: "POST",
 		headers: {
@@ -95,12 +98,18 @@ async function requestCompletion(body: string): Promise<Response> {
 		try {
 			const response = await fetch(OPENROUTER_URL, {
 				...init,
-				signal: AbortSignal.timeout(60_000),
+				signal: AbortSignal.timeout(ATTEMPT_TIMEOUT_MS),
 			});
-			if (response.status >= 500 && attempt === 0) continue;
-			return response;
+			if (response.status === 429) throw new RateLimitError("OpenRouter rate limit");
+			if (!response.ok) {
+				const detail = await response.text().catch(() => "");
+				throw new Error(`OpenRouter error ${response.status}: ${detail.slice(0, 500)}`);
+			}
+			// ヘッダーだけ先に届くので、本文を読み終えるまでをやり直しの対象にする。
+			return await response.json();
 		} catch (e) {
-			if (attempt === 1) throw e;
+			if (attempt === 1 || e instanceof RateLimitError) throw e;
+			console.warn("proofread retry", e);
 		}
 	}
 	throw new Error("unreachable");
@@ -122,15 +131,7 @@ export async function proofread(payload: unknown): Promise<Suggestion[]> {
 	}
 
 	try {
-		const response = await requestCompletion(body);
-		if (response.status === 429) {
-			throw new RateLimitError("OpenRouter rate limit");
-		}
-		if (!response.ok) {
-			const detail = await response.text().catch(() => "");
-			throw new Error(`OpenRouter error ${response.status}: ${detail.slice(0, 500)}`);
-		}
-		const suggestions = parseProofreadCompletion(await response.json());
+		const suggestions = parseProofreadCompletion(await requestCompletion(body));
 		return usableSuggestions(body, suggestions);
 	} catch (e) {
 		console.error("proofread failed", e);
