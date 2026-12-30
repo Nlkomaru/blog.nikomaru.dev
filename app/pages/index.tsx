@@ -1,7 +1,6 @@
 import { Link } from "@void/react";
 import { useMemo, useState } from "react";
 import { routeUrl } from "void/routes";
-import { phrases } from "~/components/phrases";
 import { TopConstellation } from "~/components/top-constellation";
 import { extractPostYear, formatMonthDay } from "../lib/format-date";
 import type { Props } from "./index.server";
@@ -60,9 +59,9 @@ export default function PostsPage({ drafts, posts, constellation }: Props) {
 									<div>
 										<Link
 											href={routeUrl("/posts/[slug]", { params: { slug: draft.slug } })}
-											className="title-link post-title phrased text-[1.08rem] leading-snug sm:text-[1.125rem]"
+											className="title-link post-title text-[1.08rem] leading-snug sm:text-[1.125rem]"
 										>
-											<span className="link-sweep">{phrases(draft.title || draft.slug)}</span>
+											<span className="link-sweep">{draft.title || draft.slug}</span>
 										</Link>
 									</div>
 								</li>
@@ -107,13 +106,13 @@ export default function PostsPage({ drafts, posts, constellation }: Props) {
 													<Link
 														href={routeUrl("/posts/[slug]", { params: { slug: post.slug } })}
 														prefetch={["visible", "hover"]}
-														className="title-link post-title phrased text-[1.08rem] leading-snug sm:text-[1.125rem]"
+														className="title-link post-title text-[1.08rem] leading-snug sm:text-[1.125rem]"
 													>
 														<span
 															className="moving-title block"
 															style={{ viewTransitionName: `title-${post.uuid}` }}
 														>
-															<span className="link-sweep">{phrases(post.title || post.slug)}</span>
+															<span className="link-sweep">{post.title || post.slug}</span>
 														</span>
 													</Link>
 												</div>
