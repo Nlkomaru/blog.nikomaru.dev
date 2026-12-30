@@ -7,7 +7,7 @@ name: Dependabot auto-merge
 on:
   workflow_run:
     workflows:
-      - "Deploy"
+      - "CI"
     types: [completed]
 
 permissions:
@@ -43,7 +43,7 @@ jobs:
           REPO: ${{ github.repository }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
-          REQUIRED_WORKFLOWS: "Deploy"
+          REQUIRED_WORKFLOWS: "CI"
           ALLOW_MAJOR: "true"
         run: |
           set -euo pipefail

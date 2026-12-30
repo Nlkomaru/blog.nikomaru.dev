@@ -1,13 +1,12 @@
 name: Deploy
 
 on:
-  pull_request:
   push:
     branches: [main]
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.event_name == 'push' && 'deploy-production' || format('deploy-{0}', github.ref) }}
+  group: deploy-production
   cancel-in-progress: false
 
 permissions:
@@ -18,6 +17,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     env:
+      CF_SEND_TELEMETRY: "false"
       VARLOCK_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v7
@@ -29,28 +29,9 @@ jobs:
           run-install: |
             args: ["--frozen-lockfile"]
 
-      - run: pnpm run check:ci
-
-      - run: pnpm run test
-
-      - run: pnpm run build
-
-      - run: pnpm run typecheck
-
-      # varlock reads the secrets from SSM Parameter Store (env/.env.schema)
-      # through the credentials of this OIDC role.
-      - if: github.event_name == 'push'
-        uses: aws-actions/configure-aws-credentials@v6
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: arn:aws:iam::161381425016:role/github-actions-ssm-role
           aws-region: ap-northeast-1
 
-      # Secrets are synced before the deploy so new code never runs without them.
-      # Only the 5 #secret keys reach the Worker; CLOUDFLARE_* stay with the CLI.
-      - if: github.event_name == 'push'
-        name: Sync Worker secrets and deploy
-        run: |
-          # `void secret` reads its target from the gitignored .void/project.json.
-          pnpm exec varlock run --inject vars --filter '#deploy' -- void connect --platform cloudflare
-          pnpm run secrets:sync
-          pnpm run deploy
+      - run: pnpm run deploy
