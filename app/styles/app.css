@@ -496,6 +496,10 @@
 		& [data-hagaki-img] {
 			display: block !important;
 			margin: 1.6em auto;
+			cursor: grab;
+		}
+		& [data-hagaki-img]:active {
+			cursor: grabbing;
 		}
 		& hr {
 			@apply my-12 border-0 text-center;

@@ -3,6 +3,7 @@ import { defaultPlugins, HagakiEditor, type MDXEditorMethods } from "@morinopart
 import { type RefObject, useEffect, useState } from "react";
 import { citePlugin } from "./cite";
 import { editorI18n } from "./editor-i18n";
+import { imageDragPlugin } from "./image-drag";
 
 export interface EditorProps {
 	markdown: string;
@@ -35,6 +36,7 @@ export function Editor({
 	const [plugins] = useState(() => [
 		...defaultPlugins({ imagePreviewUrlFor, imagePreviewHandler: onImagePreview }),
 		citePlugin({ insertRef: insertCiteRef }),
+		imageDragPlugin(),
 	]);
 
 	return (
