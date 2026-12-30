@@ -1,4 +1,5 @@
 import { type EncodedImage, isUuid, type PostDetail } from "@morinoparty/hagaki";
+import { HTTPException } from "hono/http-exception";
 import { isDateOnly } from "./format-date";
 
 // 空白・パス区切り・URL予約文字（/, \, ?, #）を拒否する。
@@ -19,6 +20,13 @@ export function isValidSlug(value: unknown): value is string {
 	if (typeof value !== "string" || value.length === 0) return false;
 	if (value === "." || value === "..") return false;
 	return !INVALID_SLUG_CHARS.test(value) && !hasControlChar(value);
+}
+
+/** 記事 1 件を対象にする API の本文 `{ uuid }` を検証する。uuid はリポジトリのパスになる。 */
+export function validatePostUuid(raw: unknown): string {
+	const uuid = (raw as { uuid?: unknown } | null)?.uuid;
+	if (!isUuid(uuid)) throw new HTTPException(400, { message: "invalid post uuid" });
+	return uuid;
 }
 
 export interface ValidatedCommitPayload {

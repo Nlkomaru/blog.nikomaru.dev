@@ -1,5 +1,7 @@
 import { Link, useShared } from "@void/react";
+import { useState } from "react";
 import { routeUrl } from "void/routes";
+import { PostActions } from "~/components/post-actions";
 import { PostBody } from "~/components/post-body";
 import { RelatedPosts } from "~/components/related-posts";
 import { formatDate } from "../../lib/format-date";
@@ -7,6 +9,7 @@ import type { Props } from "./[slug].server";
 
 export default function PostPage(post: Props) {
 	const { session } = useShared();
+	const [error, setError] = useState<string | null>(null);
 	return (
 		<article>
 			<header className="mb-12">
@@ -16,14 +19,27 @@ export default function PostPage(post: Props) {
 				<div className="mt-3 flex items-center gap-4 text-sm text-sub">
 					{post.created && <time className="tabular-nums">{formatDate(post.created)}</time>}
 					{session?.isAuthor && (
-						<Link
-							href={routeUrl("/posts/[slug]/edit", { params: { slug: post.slug } })}
-							className="nav-link"
-						>
-							編集
-						</Link>
+						<>
+							<Link
+								href={routeUrl("/posts/[slug]/edit", { params: { slug: post.slug } })}
+								className="nav-link"
+							>
+								編集
+							</Link>
+							<PostActions
+								uuid={post.uuid}
+								title={post.title || post.slug}
+								canUnpublish
+								onError={setError}
+							/>
+						</>
 					)}
 				</div>
+				{error && (
+					<p role="alert" className="mt-3 text-sm text-taken">
+						{error}
+					</p>
+				)}
 			</header>
 			<PostBody
 				markdown={post.body}

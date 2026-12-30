@@ -1,5 +1,10 @@
 import { env } from "cloudflare:workers";
-import { decodeImages, type EncodedImage, type PostDetail } from "@morinoparty/hagaki";
+import {
+	decodeImages,
+	type EncodedImage,
+	type PostDetail,
+	SaveConflictError,
+} from "@morinoparty/hagaki";
 import { committerFromBetterAuth } from "@morinoparty/hagaki/auth/better-auth";
 import { ImageValidationError } from "@morinoparty/hagaki/image";
 import { HTTPException } from "hono/http-exception";
@@ -88,19 +93,12 @@ export async function commitPost(session: AuthSession, rawData: CommitPostInput)
 		throw new HTTPException(400, { message: e instanceof Error ? e.message : String(e) });
 	}
 
-	// The committer id must be stable across logins: the GitHub login.
-	const login = session.user.githubUsername as string;
-	const committer = committerFromBetterAuth(
-		{ user: { ...session.user, id: login } },
-		{ defaultEmail: `${login}@users.noreply.github.com` },
-	);
-
 	try {
 		return await getHagakiClient().posts.save(post, {
 			images: decoded,
 			deletePaths,
 			checkSlug: true,
-			committer,
+			committer: committerOf(session),
 			commitMessage: commitMessage(post.slug, decoded.length, deletePaths.length, post.draft),
 		});
 	} catch (e) {
@@ -113,6 +111,52 @@ export async function commitPost(session: AuthSession, rawData: CommitPostInput)
 		}
 		throw e;
 	}
+}
+
+/** The committer id must be stable across logins: the GitHub login. */
+function committerOf(session: AuthSession) {
+	const login = session.user.githubUsername as string;
+	return committerFromBetterAuth(
+		{ user: { ...session.user, id: login } },
+		{ defaultEmail: `${login}@users.noreply.github.com` },
+	);
+}
+
+/** Marks the repository copy as a draft, so edits that are not deployed yet are kept. */
+export async function unpublishPost(session: AuthSession, uuid: string): Promise<string> {
+	const { posts } = getHagakiClient();
+	const post = await posts.getFromRepo(uuid);
+	if (!post) throw new HTTPException(404, { message: "post not found" });
+	const { sha, ...detail } = post;
+	try {
+		const { commitSha } = await posts.save(
+			{ ...detail, draft: true },
+			{
+				expectedSha: sha,
+				committer: committerOf(session),
+				commitMessage: commitMessage(post.slug, 0, 0, true),
+			},
+		);
+		return commitSha;
+	} catch (e) {
+		if (e instanceof SaveConflictError) {
+			throw new HTTPException(409, { message: "post was changed at the same time" });
+		}
+		throw e;
+	}
+}
+
+/** Deletes the post and its images in one commit. The git history still has them. */
+export async function deletePost(session: AuthSession, uuid: string): Promise<string> {
+	const client = getHagakiClient();
+	const deletePaths = await client.posts.repoPaths(uuid);
+	if (deletePaths.length === 0) throw new HTTPException(404, { message: "post not found" });
+	const { commitSha } = await client.commits.commitFiles({
+		deletePaths,
+		committer: committerOf(session),
+		commitMessage: `🔥 Delete post: ${uuid}`,
+	});
+	return commitSha;
 }
 
 function commitMessage(slug: string, added: number, removed: number, draft?: boolean): string {

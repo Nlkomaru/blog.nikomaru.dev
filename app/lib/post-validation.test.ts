@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test";
-import { isValidSlug, validateCommitInput } from "./post-validation";
+import { isValidSlug, validateCommitInput, validatePostUuid } from "./post-validation";
 
 const POST_UUID = "11111111-1111-4111-8111-111111111111";
 const IMAGE_UUID = "22222222-2222-4222-8222-222222222222";
@@ -86,5 +86,14 @@ describe("validateCommitInput", () => {
 				}),
 			),
 		).toThrow(/invalid date override/i);
+	});
+});
+
+describe("validatePostUuid", () => {
+	test("accepts a uuid and rejects anything that could become another repository path", () => {
+		expect(validatePostUuid({ uuid: POST_UUID })).toBe(POST_UUID);
+		for (const raw of [null, {}, [], { uuid: "" }, { uuid: ".." }, { uuid: `${POST_UUID}/..` }]) {
+			expect(() => validatePostUuid(raw)).toThrow("invalid post uuid");
+		}
 	});
 });
