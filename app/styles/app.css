@@ -91,9 +91,6 @@
 	.site-mark {
 		@apply size-1.5 shrink-0 rounded-full bg-accent;
 	}
-	.portfolio-link {
-		@apply text-sub underline decoration-faint decoration-[1.5px] underline-offset-[4px] hover:text-ink hover:decoration-accent;
-	}
 	.title-link {
 		@apply -mx-2.5 -my-1 block w-fit rounded-lg px-2.5 py-1;
 		&:hover {
