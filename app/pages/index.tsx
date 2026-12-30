@@ -59,10 +59,7 @@ export default function PostsPage({ drafts, posts, constellation }: Props) {
 									</div>
 									<div>
 										<Link
-											href={routeUrl("/posts/[slug]/edit", {
-												params: { slug: draft.slug },
-												query: { uuid: draft.uuid },
-											})}
+											href={routeUrl("/posts/[slug]", { params: { slug: draft.slug } })}
 											className="title-link post-title phrased text-[1.08rem] leading-snug sm:text-[1.125rem]"
 										>
 											<span className="link-sweep">{phrases(draft.title || draft.slug)}</span>
