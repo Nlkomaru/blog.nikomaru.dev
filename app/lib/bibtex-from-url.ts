@@ -1,16 +1,45 @@
 import { parseBibtex, type Reference } from "./bibliography";
 
-/** 入力文字列が単一の http(s) URL なら正規化した文字列を返す。 */
-export function extractReferenceUrl(text: string): string | null {
-	const trimmed = text.trim();
-	if (!trimmed || /\s/.test(trimmed)) return null;
-	if (!/^https?:\/\//i.test(trimmed)) return null;
-	try {
-		const url = new URL(trimmed);
-		return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : null;
-	} catch {
-		return null;
-	}
+/** 長い貼り付けで API の費用が膨らまないようにする上限。 */
+const MAX_REQUEST_LENGTH = 4_000;
+
+/** 文章に書かれた `10:47~15:33` や `1:02:03` のような、動画の中の位置。 */
+const TIME = String.raw`\d{1,2}:[0-5]\d(?::[0-5]\d)?`;
+const TIME_RANGE = new RegExp(
+	String.raw`(?<![\d:])(${TIME})(?:\s*(?:[-~〜～–—]+|から)\s*(${TIME}))?(?![\d:])`,
+);
+
+const YOUTUBE_HOST = /^(?:(?:www|m|music)\.)?youtube\.com$|^youtu\.be$/;
+
+export interface ReferenceRequest {
+	/** 文献の URL。YouTube で時間の指定があれば、その位置から始まる。 */
+	url: string;
+	/** YouTube で引用する時間。`10:47--15:33` の形。 */
+	time: string | null;
+	/** 入力された文章の全体。 */
+	text: string;
+}
+
+function toSeconds(time: string): number {
+	return time.split(":").reduce((total, part) => total * 60 + Number(part), 0);
+}
+
+/** 入力から文献の URL と、一緒に書かれた指定を取り出す。URL がなければ `null`。 */
+export function extractReferenceRequest(input: string): ReferenceRequest | null {
+	const text = input.trim();
+	// 書きかけの BibTeX にも URL は入る。
+	if (text.length > MAX_REQUEST_LENGTH || /@\w+\s*\{/.test(text)) return null;
+	const found = /https?:\/\/[^\s<>"「」『』（）【】、。]+/i.exec(text)?.[0];
+	if (!found || !URL.canParse(found)) return null;
+	const url = new URL(found);
+	const range = YOUTUBE_HOST.test(url.hostname) ? TIME_RANGE.exec(text.replace(found, " ")) : null;
+	const [, start, end] = range ?? [];
+	if (start) url.searchParams.set("t", `${toSeconds(start)}s`);
+	return {
+		url: url.toString(),
+		time: start ? [start, end].filter(Boolean).join("--") : null,
+		text,
+	};
 }
 
 /** OpenRouter の Chat Completions API に渡す Keenable MCP ツール定義。 */

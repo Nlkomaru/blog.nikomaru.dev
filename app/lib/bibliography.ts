@@ -19,6 +19,8 @@ export interface ReferenceSummary {
 	/** 掲載誌・出版社など。 */
 	venue: string;
 	year: string;
+	/** 動画の中の、引用した時間。 */
+	time: string;
 	url: string | null;
 }
 
@@ -215,6 +217,9 @@ function webUrl(value: string | undefined): string | null {
 	return url && /^https?:\/\//i.test(url) && URL.canParse(url) ? url : null;
 }
 
+/** `note` のうち、`10:47--15:33` のように時間だけが書かれたもの。 */
+const TIME_NOTE = /^\d+(?::\d{2}){1,2}(?:–\d+(?::\d{2}){1,2})?$/;
+
 /** 保存された `.bib` の内容を、一覧に出す形にする。読み取れなければ id を題名にする。 */
 export function summarizeReference({ id, bibtex }: Reference): ReferenceSummary {
 	const fields = parseBibtex(bibtex)[0]?.fields ?? {};
@@ -232,12 +237,14 @@ export function summarizeReference({ id, bibtex }: Reference): ReferenceSummary 
 		fields.institution,
 		fields.organization,
 	].find(Boolean);
+	const note = decodeLatex(fields.note ?? "");
 	return {
 		id,
 		authors: formatAuthors(fields.author ?? fields.editor ?? ""),
 		title: decodeLatex(fields.title ?? "") || id,
 		venue: decodeLatex(publication ?? ""),
 		year: decodeLatex(fields.year ?? fields.date?.slice(0, 4) ?? ""),
+		time: TIME_NOTE.test(note) ? note : "",
 		url:
 			webUrl(fields.url) ??
 			webUrl(fields.howpublished) ??

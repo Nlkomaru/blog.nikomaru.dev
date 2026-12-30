@@ -91,6 +91,7 @@ describe("seo helpers", () => {
 					authors: "Alice",
 					venue: "Conf",
 					year: "2026",
+					time: "",
 					url: "https://example.com",
 				},
 			],
