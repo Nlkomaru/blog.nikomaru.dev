@@ -1,5 +1,6 @@
 import { type ReactNode, useContext } from "react";
 import { CitedIdsContext } from "./cited-ids";
+import { phrases } from "./phrases";
 
 interface ImageFigureProps {
 	alt: string;
@@ -18,8 +19,8 @@ export function ImageFigure({ alt, attributes, renderCite, children }: ImageFigu
 		<span className="image-figure" data-size={size} data-frame={frame} data-row={row}>
 			{children}
 			{(cite || frame === "polaroid") && (
-				<span className="image-caption">
-					{alt}
+				<span className="image-caption phrased">
+					{phrases(alt)}
 					{cite && renderCite(cite, `[${ids.indexOf(cite) + 1 || "?"}]`)}
 				</span>
 			)}

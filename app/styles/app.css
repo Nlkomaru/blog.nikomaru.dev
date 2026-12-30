@@ -83,6 +83,11 @@
 		font-family: var(--font-display);
 		font-weight: 500;
 	}
+	/* Breaks lines only at the <wbr>s from app/components/phrases.tsx, or where nothing else fits. */
+	.phrased {
+		word-break: keep-all;
+		overflow-wrap: anywhere;
+	}
 	.site-title {
 		@apply -mx-2.5 -my-1 inline-flex items-center rounded-lg px-2.5 py-1 font-bold text-ink no-underline hover:text-sub;
 		&:focus-visible {
@@ -759,6 +764,10 @@
 	padding: 0;
 	color: var(--color-ink);
 	caret-color: var(--color-focus);
+}
+/* The editor cannot hold <wbr>s, so rely on the browser where it knows phrases. */
+.mdxeditor-root-contenteditable .article :is(h1, h2, h3, h4, h5, h6, blockquote) {
+	word-break: auto-phrase;
 }
 /* Same spacing as the published post. */
 .page .mdxeditor-root-contenteditable li {

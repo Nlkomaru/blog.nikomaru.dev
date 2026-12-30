@@ -2,6 +2,7 @@ import { Link, useShared } from "@void/react";
 import { useState } from "react";
 import { routeUrl } from "void/routes";
 import { Citation } from "~/components/citation";
+import { phrases } from "~/components/phrases";
 import { PostActions } from "~/components/post-actions";
 import { PostBody } from "~/components/post-body";
 import { ReferenceList } from "~/components/reference-list";
@@ -17,10 +18,10 @@ export default function PostPage(post: Props) {
 		<article>
 			<header className="mb-12">
 				<h1
-					className="moving-title post-title w-fit text-[1.45rem] leading-[1.45] sm:text-[1.6rem]"
+					className="moving-title post-title phrased w-fit text-[1.45rem] leading-[1.45] sm:text-[1.6rem]"
 					style={{ viewTransitionName: `title-${post.uuid}` }}
 				>
-					{post.title || post.slug}
+					{phrases(post.title || post.slug)}
 				</h1>
 				<div className="mt-3 flex items-center gap-4 text-sm text-sub">
 					{post.draft && <span className="draft-badge">下書き</span>}

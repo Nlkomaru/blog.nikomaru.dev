@@ -8,6 +8,7 @@ import {
 	type RelatedGraph,
 	type RelatedGraphNode,
 } from "../lib/related-graph";
+import { phrases } from "./phrases";
 
 const postUrl = (slug: string) => routeUrl("/posts/[slug]", { params: { slug } });
 
@@ -124,7 +125,7 @@ export function RelatedPosts({ graph, cdnBaseUrl }: RelatedPostsProps) {
 							<span aria-hidden="true" className="related-face">
 								<NodeFace node={node} cdnBaseUrl={cdnBaseUrl} />
 							</span>
-							<span>{node.title || node.slug}</span>
+							<span className="phrased">{phrases(node.title || node.slug)}</span>
 						</Link>
 					</li>
 				))}
