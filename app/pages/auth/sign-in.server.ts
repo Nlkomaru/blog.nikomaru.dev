@@ -5,7 +5,10 @@ import { forwardCookies, getAuth } from "../../lib/auth";
 
 export const loader = defineHandler(() => ({}));
 
-export const head = defineHead(() => ({ title: "サインイン - にこまるのぶろぐ" }));
+export const head = defineHead(() => ({
+	title: "サインイン - にこまるのぶろぐ",
+	meta: [{ name: "robots", content: "noindex, nofollow" }],
+}));
 
 // Page actions reject cross-origin POSTs on their own.
 export const actions = {

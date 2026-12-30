@@ -1,4 +1,4 @@
-import { defineHandler, type InferProps } from "void";
+import { defineHandler, defineHead, type InferProps } from "void";
 import type { PageParams } from "void/routes";
 import { requireAuthorPage } from "../../../lib/auth";
 import { getEditorPost } from "../../../lib/post-editor-server";
@@ -14,3 +14,8 @@ export const loader = defineHandler(async (c) => {
 	// uuid pinned in the URL after the first save (see PostEditor).
 	return getEditorPost({ slug, knownUuid: c.req.query("uuid") });
 });
+
+export const head = defineHead(() => ({
+	title: "記事を編集 - にこまるのぶろぐ",
+	meta: [{ name: "robots", content: "noindex, nofollow" }],
+}));
