@@ -381,12 +381,15 @@
 			@apply bg-wash text-ink;
 		}
 	}
+	.draft-badge {
+		@apply inline-flex items-center rounded-full bg-accent-soft px-2.5 py-1 text-xs leading-none font-medium text-accent-deep;
+	}
 	.segmented {
-		@apply inline-grid grid-cols-2 items-center rounded-full bg-wash p-0.5 text-sm;
+		@apply inline-grid grid-cols-2 items-center rounded-full bg-wash p-0.5 text-xs;
 		--focus-gap: var(--color-wash);
 	}
 	.segmented-item {
-		@apply min-w-[4rem] cursor-pointer rounded-full px-3 py-1 text-center whitespace-nowrap text-sub hover:text-ink;
+		@apply cursor-pointer rounded-full px-2.5 py-1 text-center whitespace-nowrap text-sub hover:text-ink;
 		&[aria-checked="true"] {
 			@apply bg-paper font-bold text-ink;
 			box-shadow: 0 1px 2px rgb(29 37 44 / 0.08);

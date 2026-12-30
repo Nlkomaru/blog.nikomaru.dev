@@ -498,7 +498,7 @@ export function PostEditor({
 								className="segmented-item"
 								onClick={() => setDraft(false)}
 							>
-								みんなに公開
+								公開
 							</button>
 						</div>
 						<button

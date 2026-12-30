@@ -2,9 +2,11 @@ import { env } from "cloudflare:workers";
 import { defaultImageUrl } from "@morinoparty/hagaki/react";
 import { defineHandler, defineHead, type InferProps } from "void";
 import type { PageParams } from "void/routes";
+import { isAllowedAuthor } from "../../lib/auth";
 import { resolvePostDate } from "../../lib/format-date";
 import { getHagakiClient } from "../../lib/hagaki";
-import { getCitedReferences } from "../../lib/references";
+import { findDraftBySlug } from "../../lib/post-editor-server";
+import { getCitedReferences, getDraftCitedReferences } from "../../lib/references";
 import { buildRelatedGraph } from "../../lib/related-graph";
 import { getRelatedIndex } from "../../lib/related-posts";
 import {
@@ -19,12 +21,16 @@ export type Props = InferProps<typeof loader>;
 
 export const loader = defineHandler(async (c) => {
 	const { slug } = c.req.param() as PageParams<"/posts/[slug]">;
-	const [post, relatedIndex] = await Promise.all([
+	const [published, relatedIndex] = await Promise.all([
 		getHagakiClient()
 			.posts.getBySlug(slug)
 			.catch(() => null),
 		getRelatedIndex(),
 	]);
+	// 下書きは執筆者にだけ見せる。読者のリクエストでは GitHub API を叩かない。
+	const draft =
+		!published && isAllowedAuthor(c.get("authSession")?.user) ? await findDraftBySlug(slug) : null;
+	const post = published ?? draft;
 	if (!post) return c.notFound();
 	c.header(
 		"Cache-Control",
@@ -47,7 +53,8 @@ export const loader = defineHandler(async (c) => {
 		updated: updated ?? null,
 		ogImageUrl,
 		body,
-		references: await getCitedReferences(uuid, body),
+		draft: draft !== null,
+		references: await (draft ? getDraftCitedReferences : getCitedReferences)(uuid, body),
 		related: buildRelatedGraph(relatedIndex, uuid),
 		cdnBaseUrl: env.HAGAKI_CDN_BASE_URL,
 	};
@@ -62,7 +69,7 @@ export const head = defineHead<Props>((_c, post) => {
 	return {
 		title: pageTitle,
 		meta: [
-			...(!publicIndexing ? [{ name: "robots", content: "noindex, nofollow" }] : []),
+			...(!publicIndexing || post.draft ? [{ name: "robots", content: "noindex, nofollow" }] : []),
 			{ name: "description", content: description },
 			{ property: "og:site_name", content: SITE_NAME },
 			{ property: "og:type", content: "article" },

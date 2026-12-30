@@ -38,3 +38,14 @@ export async function getCitedReferences(uuid: string, body: string): Promise<Re
 		}),
 	);
 }
+
+/** 下書きの本文で引用している文献。CDN にはまだないので、リポジトリから読む。 */
+export async function getDraftCitedReferences(
+	uuid: string,
+	body: string,
+): Promise<ReferenceSummary[]> {
+	const ids = citedIds(body);
+	if (ids.length === 0) return [];
+	const references = new Map((await listReferences(uuid)).map((ref) => [ref.id, ref]));
+	return ids.map((id) => summarizeReference(references.get(id) ?? { id, bibtex: "" }));
+}

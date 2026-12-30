@@ -36,6 +36,25 @@ interface GetEditorPostInput {
 	knownUuid?: string;
 }
 
+/** 公開記事と、リポジトリにある下書き。 */
+async function listPublishedAndDrafts() {
+	const { posts } = getHagakiClient();
+	let cdnLoaded = true;
+	const published = await posts.list().catch(() => {
+		cdnLoaded = false;
+		return [];
+	});
+	const publishedUuids = new Set(published.map((p) => p.uuid));
+	const drafts = await posts.listDrafts({ publishedUuids, cdnLoaded, limit: 20 }).catch(() => []);
+	return { published, drafts };
+}
+
+/** slug が一致する下書き。呼び出し側で執筆者かどうかを確かめること。 */
+export async function findDraftBySlug(slug: string): Promise<PostDetail | null> {
+	const { drafts } = await listPublishedAndDrafts();
+	return drafts.find((draft) => draft.slug === slug) ?? null;
+}
+
 /** Editor page data. Callers must run `requireAuthorPage` first. */
 export async function getEditorPost(data: GetEditorPostInput) {
 	const client = getHagakiClient();
@@ -50,15 +69,7 @@ export async function getEditorPost(data: GetEditorPostInput) {
 
 	if (isNew) {
 		post.draft = true;
-		let cdnLoaded = true;
-		const published = await client.posts.list().catch(() => {
-			cdnLoaded = false;
-			return [];
-		});
-		const publishedUuids = new Set(published.map((p) => p.uuid));
-		const drafts = await client.posts
-			.listDrafts({ publishedUuids, cdnLoaded, limit: 20 })
-			.catch(() => []);
+		const { published, drafts } = await listPublishedAndDrafts();
 		const taken = new Set([...published.map((p) => p.slug), ...drafts.map((d) => d.slug)]);
 		let slug = post.slug;
 		if (!slug) {
