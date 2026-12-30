@@ -4,6 +4,7 @@ import type { PageParams } from "void/routes";
 import { resolvePostDate } from "../../lib/format-date";
 import { getHagakiClient } from "../../lib/hagaki";
 import { buildRelatedGraph } from "../../lib/related-graph";
+import { getCitedReferences } from "../../lib/references";
 import { getRelatedIndex } from "../../lib/related-posts";
 
 export type Props = InferProps<typeof loader>;
@@ -30,6 +31,7 @@ export const loader = defineHandler(async (c) => {
 		description,
 		created,
 		body,
+		references: await getCitedReferences(uuid, body),
 		related: buildRelatedGraph(relatedIndex, uuid),
 		cdnBaseUrl: env.HAGAKI_CDN_BASE_URL,
 	};

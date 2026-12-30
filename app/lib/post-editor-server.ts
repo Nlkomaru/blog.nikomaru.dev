@@ -9,9 +9,11 @@ import { committerFromBetterAuth } from "@morinoparty/hagaki/auth/better-auth";
 import { ImageValidationError } from "@morinoparty/hagaki/image";
 import { HTTPException } from "hono/http-exception";
 import type { AuthSession } from "./auth";
+import type { Reference } from "./bibliography";
 import { getHagakiClient } from "./hagaki";
-import { validateCommitInput } from "./post-validation";
+import { assertAssetPaths, validateCommitInput } from "./post-validation";
 import { generateRandomSlug } from "./random-slug";
+import { listReferences, referenceDir } from "./references";
 
 export interface CommitPostInput {
 	post: PostDetail;
@@ -19,6 +21,8 @@ export interface CommitPostInput {
 	images: EncodedImage[];
 	/** Repo paths of images that should be removed in this commit. */
 	deletePaths?: string[];
+	/** Every reference of the post, sent only when they changed. */
+	references?: Reference[];
 }
 
 interface GetEditorPostInput {
@@ -70,6 +74,7 @@ export async function getEditorPost(data: GetEditorPostInput) {
 		isNew,
 		cdnBaseUrl: env.HAGAKI_CDN_BASE_URL,
 		imagePaths: client.posts.imagePaths(post.uuid),
+		references: isNew ? [] : await listReferences(post.uuid),
 	};
 }
 
@@ -85,18 +90,24 @@ export async function commitPost(session: AuthSession, rawData: CommitPostInput)
 		throw new HTTPException(400, { message: e instanceof Error ? e.message : String(e) });
 	}
 
-	const { post, images, deletePaths } = validated;
+	const { post, images, deletePaths, references } = validated;
+	const client = getHagakiClient();
 	let decoded: ReturnType<typeof decodeImages>;
 	try {
 		decoded = decodeImages(images);
+		assertAssetPaths(deletePaths, client.posts.imagePaths(post.uuid).repoDir);
 	} catch (e) {
 		throw new HTTPException(400, { message: e instanceof Error ? e.message : String(e) });
 	}
 
 	try {
-		return await getHagakiClient().posts.save(post, {
+		const referenceFiles = references && (await referenceChanges(post.uuid, references));
+		return await client.posts.save(post, {
 			images: decoded,
-			deletePaths,
+			files: referenceFiles?.files,
+			deletePaths: [...deletePaths, ...(referenceFiles?.deletePaths ?? [])],
+			// reference/ is next to assets/. Every path is built or checked above.
+			allowPathsOutsidePost: true,
 			checkSlug: true,
 			committer: committerOf(session),
 			commitMessage: commitMessage(post.slug, decoded.length, deletePaths.length, post.draft),
@@ -111,6 +122,20 @@ export async function commitPost(session: AuthSession, rawData: CommitPostInput)
 		}
 		throw e;
 	}
+}
+
+/** Files that turn the post's `reference/` directory into exactly `references`. */
+async function referenceChanges(uuid: string, references: Reference[]) {
+	const dir = referenceDir(uuid);
+	const current = new Map((await listReferences(uuid)).map(({ id, bibtex }) => [id, bibtex]));
+	const kept = new Set(references.map(({ id }) => id));
+	return {
+		files: references
+			.map(({ id, bibtex }) => ({ id, content: `${bibtex}\n` }))
+			.filter(({ id, content }) => current.get(id) !== content)
+			.map(({ id, content }) => ({ path: `${dir}${id}.bib`, content })),
+		deletePaths: [...current.keys()].filter((id) => !kept.has(id)).map((id) => `${dir}${id}.bib`),
+	};
 }
 
 /** The committer id must be stable across logins: the GitHub login. */

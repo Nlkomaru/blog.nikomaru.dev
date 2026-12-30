@@ -1,5 +1,10 @@
 import { describe, expect, test } from "vite-plus/test";
-import { isValidSlug, validateCommitInput, validatePostUuid } from "./post-validation";
+import {
+	assertAssetPaths,
+	isValidSlug,
+	validateCommitInput,
+	validatePostUuid,
+} from "./post-validation";
 
 const POST_UUID = "11111111-1111-4111-8111-111111111111";
 const IMAGE_UUID = "22222222-2222-4222-8222-222222222222";
@@ -94,6 +99,17 @@ describe("validatePostUuid", () => {
 		expect(validatePostUuid({ uuid: POST_UUID })).toBe(POST_UUID);
 		for (const raw of [null, {}, [], { uuid: "" }, { uuid: ".." }, { uuid: `${POST_UUID}/..` }]) {
 			expect(() => validatePostUuid(raw)).toThrow("invalid post uuid");
+		}
+	});
+});
+
+describe("assertAssetPaths", () => {
+	const dir = `content/article/${POST_UUID}/assets/`;
+
+	test("accepts only files directly inside the assets directory", () => {
+		expect(() => assertAssetPaths([`${dir}a.avif`], dir)).not.toThrow();
+		for (const path of ["README.md", dir, `${dir}..`, `${dir}../index.mdx`, `${dir}a/b`]) {
+			expect(() => assertAssetPaths([path], dir)).toThrow("refusing to delete");
 		}
 	});
 });

@@ -14,13 +14,26 @@ import {
 	sweepOrphanedErrors,
 } from "@morinoparty/hagaki/pending-images";
 import { useRouter } from "@void/react";
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import {
+	type ClipboardEvent,
+	type DragEvent,
+	lazy,
+	Suspense,
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { FetchError, fetch } from "void/client";
 import { routeUrl } from "void/routes";
+import { citedIds, parseBibtex, type Reference, replaceCites } from "../lib/bibliography";
 import { isDateOnly, toJstDateOnly } from "../lib/format-date";
 import { collectNewImages, handleInsertImage } from "../lib/post-editor-images";
+import { CitedIdsContext } from "./cited-ids";
 import { DatePicker } from "./date-picker";
 import { PostActions } from "./post-actions";
+import { ReferencePanel } from "./reference-panel";
 
 // MDXEditor は client-only なので lazy import で切り出す。
 const Editor = lazy(() => import("./editor").then((m) => ({ default: m.Editor })));
@@ -28,21 +41,46 @@ const Editor = lazy(() => import("./editor").then((m) => ({ default: m.Editor })
 // 初回保存直後の `/posts/new` → `/posts/[slug]/edit` 遷移で再マウントされても完了通知を残す。
 let pendingSaveNotice: { uuid: string; message: string } | null = null;
 
+/** ドロップした位置へカーソルを移す。 */
+function placeCaret(x: number, y: number) {
+	const range = document.caretRangeFromPoint?.(x, y);
+	if (range)
+		document
+			.getSelection()
+			?.setBaseAndExtent(
+				range.startContainer,
+				range.startOffset,
+				range.startContainer,
+				range.startOffset,
+			);
+}
+
 interface PostEditorProps {
 	post: PostDetail;
 	/** Whether the post has not been saved to the repository yet. */
 	isNew: boolean;
 	cdnBaseUrl: string;
 	imagePaths: ImagePathConfig;
+	/** The post's `reference/*.bib` files. */
+	references: Reference[];
 }
 
-export function PostEditor({ post: initial, isNew, cdnBaseUrl, imagePaths }: PostEditorProps) {
+export function PostEditor({
+	post: initial,
+	isNew,
+	cdnBaseUrl,
+	imagePaths,
+	references: initialReferences,
+}: PostEditorProps) {
 	const router = useRouter();
 	const editorRef = useRef<MDXEditorMethods | null>(null);
+	const insertCiteRef = useRef<((id: string) => void) | null>(null);
 	const fileInputRef = useRef<HTMLInputElement | null>(null);
 	const [post, setPost] = useState<PostDetail>(initial);
 	// The body as it lives on GitHub; diffed at save time to delete removed images.
 	const [committedBody, setCommittedBody] = useState(initial.body);
+	const [references, setReferences] = useState(initialReferences);
+	const [committedReferences, setCommittedReferences] = useState(initialReferences);
 	const [savedDraft, setSavedDraft] = useState(Boolean(initial.draft));
 	const [editorReady, setEditorReady] = useState(false);
 	const [status, setStatus] = useState<{ error: boolean; message: string } | null>(() => {
@@ -59,6 +97,10 @@ export function PostEditor({ post: initial, isNew, cdnBaseUrl, imagePaths }: Pos
 	const [imagesFailed, setImagesFailed] = useState(false);
 	const updatePost = (patch: Partial<PostDetail>) =>
 		setPost((current) => ({ ...current, ...patch }));
+
+	const citedKey = citedIds(post.body).join(" ");
+	// 本文の編集のたびに、すべての引用を描き直さないようにする。
+	const cited = useMemo(() => citedKey.split(" ").filter(Boolean), [citedKey]);
 
 	const isDraft = Boolean(post.draft);
 	const setDraft = (draft: boolean) => updatePost({ draft: draft ? true : undefined });
@@ -102,6 +144,68 @@ export function PostEditor({ post: initial, isNew, cdnBaseUrl, imagePaths }: Pos
 		}
 	}
 
+	/** 同じ id の文献は、貼り直した内容で置き換える。 */
+	function addReferences(added: Reference[]) {
+		setReferences((current) => [
+			...new Map(
+				[...current, ...added].map(({ id, bibtex }) => [id, { id, bibtex }] as const),
+			).values(),
+		]);
+	}
+
+	function insertCites(ids: string[]) {
+		editorRef.current?.focus(
+			() => {
+				for (const id of ids) insertCiteRef.current?.(id);
+			},
+			{ defaultSelection: "rootEnd" },
+		);
+	}
+
+	function removeReference(id: string) {
+		if (cited.includes(id)) {
+			if (!window.confirm("本文中の引用も一緒に消えます。この文献を削除しますか？")) return;
+			const body = replaceCites(post.body, (cite, source) => (cite === id ? "" : source));
+			editorRef.current?.setMarkdown(body);
+			updatePost({ body });
+		}
+		setReferences((current) => current.filter((reference) => reference.id !== id));
+	}
+
+	/** 本文に貼った BibTeX は文献に加えて引用を入れる。それ以外なら false。 */
+	function takeBibtex(text: string): boolean {
+		const entries = text.trimStart().startsWith("@") ? parseBibtex(text) : [];
+		if (entries.length === 0) return false;
+		addReferences(entries);
+		insertCites([...new Set(entries.map(({ id }) => id))]);
+		return true;
+	}
+
+	async function takeFiles(files: File[]) {
+		for (const file of files) {
+			if (file.name.endsWith(".bib")) takeBibtex(await file.text());
+			else await insertImageFile(file);
+		}
+	}
+
+	/** 画像・BibTeX のペーストとドロップを、エディタより先に受け取る。 */
+	function onBodyTransfer(event: ClipboardEvent | DragEvent) {
+		// コードブロックには BibTeX もそのまま貼れるようにする。
+		if ((event.target as Element).closest(".cm-editor")) return;
+		const data = "clipboardData" in event ? event.clipboardData : event.dataTransfer;
+		const files = [...data.files].filter(
+			({ type, name }) => type.startsWith("image/") || name.endsWith(".bib"),
+		);
+		if (files.length > 0) {
+			if ("clientX" in event) placeCaret(event.clientX, event.clientY);
+			void takeFiles(files);
+		} else if (!("clipboardData" in event) || !takeBibtex(data.getData("text/plain"))) {
+			return;
+		}
+		event.preventDefault();
+		event.stopPropagation();
+	}
+
 	async function onSave() {
 		setSaving(true);
 		setStatus(null);
@@ -111,10 +215,16 @@ export function PostEditor({ post: initial, isNew, cdnBaseUrl, imagePaths }: Pos
 			const deletePaths = diffRemovedImagePaths(committedBody, body, imagePaths);
 			const { commitSha } = await fetch("/api/posts/commit", {
 				method: "POST",
-				body: { post: { ...post, slug }, images, deletePaths },
+				body: {
+					post: { ...post, slug },
+					images,
+					deletePaths,
+					references: references === committedReferences ? undefined : references,
+				},
 			});
 			// コミットに載った分だけ pending を破棄する。clearAll だと保存中に挿入された画像まで消える。
 			setCommittedBody(body);
+			setCommittedReferences(references);
 			setSavedDraft(isDraft);
 			for (const { imageId } of images) removePending(imageId);
 			const savedMessage = `${isDraft ? "下書きを保存しました" : "保存しました"} (${commitSha.slice(0, 7)})`;
@@ -155,30 +265,44 @@ export function PostEditor({ post: initial, isNew, cdnBaseUrl, imagePaths }: Pos
 			<div className="mt-3">
 				<DatePicker value={displayDate} today={today} onChange={setDateOverride} />
 			</div>
-			<div className="mt-8">
+			<div
+				className="mt-8"
+				onPasteCapture={onBodyTransfer}
+				onDropCapture={onBodyTransfer}
+				onDragOver={(e) => e.dataTransfer.types.includes("Files") && e.preventDefault()}
+			>
 				<Suspense fallback={<p className="text-sub">エディタを読み込んでいます</p>}>
-					<Editor
-						editorRef={editorRef}
-						onReady={handleEditorReady}
-						markdown={post.body}
-						onChange={(body) => {
-							// 本文から消えた失敗画像を回収し、保存ボタンが永久に無効化されるのを防ぐ。
-							sweepOrphanedErrors(body);
-							updatePost({ body });
-						}}
-						onInsertImage={handleInsertImage}
-						onError={(e) =>
-							setStatus({ error: true, message: e instanceof Error ? e.message : String(e) })
-						}
-						// 未コミットの画像はメモリ上の object URL、コミット済みは下書きでも読める認証付き API。
-						imagePreviewUrlFor={(id) =>
-							getPending(id)?.previewUrl ??
-							`/api/posts/image?uuid=${encodeURIComponent(post.uuid)}&id=${encodeURIComponent(id)}`
-						}
-						onImagePreview={async (src) => resolveCdnUrl(src, cdnBaseUrl)}
-					/>
+					<CitedIdsContext value={cited}>
+						<Editor
+							editorRef={editorRef}
+							insertCiteRef={insertCiteRef}
+							onReady={handleEditorReady}
+							markdown={post.body}
+							onChange={(body) => {
+								// 本文から消えた失敗画像を回収し、保存ボタンが永久に無効化されるのを防ぐ。
+								sweepOrphanedErrors(body);
+								updatePost({ body });
+							}}
+							onError={(e) =>
+								setStatus({ error: true, message: e instanceof Error ? e.message : String(e) })
+							}
+							// 未コミットの画像はメモリ上の object URL、コミット済みは下書きでも読める認証付き API。
+							imagePreviewUrlFor={(id) =>
+								getPending(id)?.previewUrl ??
+								`/api/posts/image?uuid=${encodeURIComponent(post.uuid)}&id=${encodeURIComponent(id)}`
+							}
+							onImagePreview={async (src) => resolveCdnUrl(src, cdnBaseUrl)}
+						/>
+					</CitedIdsContext>
 				</Suspense>
 			</div>
+			<ReferencePanel
+				references={references}
+				cited={cited}
+				onAdd={addReferences}
+				onInsert={(id) => insertCites([id])}
+				onRemove={removeReference}
+			/>
 			<div className="sticky bottom-0 mt-8 flex flex-col gap-2 bg-paper py-4">
 				{(imagesFailed || status?.message) && (
 					<span

@@ -1,5 +1,6 @@
 import { type EncodedImage, isUuid, type PostDetail } from "@morinoparty/hagaki";
 import { HTTPException } from "hono/http-exception";
+import { isReferenceId, parseBibtex, type Reference } from "./bibliography";
 import { isDateOnly } from "./format-date";
 
 // 空白・パス区切り・URL予約文字（/, \, ?, #）を拒否する。
@@ -33,6 +34,8 @@ export interface ValidatedCommitPayload {
 	post: PostDetail;
 	images: EncodedImage[];
 	deletePaths: string[];
+	/** 記事の文献すべて。変更がなければ `undefined`。 */
+	references: Reference[] | undefined;
 }
 
 /**
@@ -106,5 +109,37 @@ export function validateCommitInput(raw: unknown): ValidatedCommitPayload {
 		post: input.post as PostDetail,
 		images,
 		deletePaths,
+		references: validateReferences(input.references),
 	};
+}
+
+/** 文献の id はファイル名に、中身はそのまま公開ファイルになる。 */
+function validateReferences(raw: unknown): Reference[] | undefined {
+	if (raw === undefined) return undefined;
+	if (!Array.isArray(raw)) throw new Error("references must be an array");
+	const references = raw.map((item) => {
+		const { id, bibtex } = (item ?? {}) as Record<string, unknown>;
+		if (!isReferenceId(id)) throw new Error(`invalid reference id "${String(id ?? "")}"`);
+		if (typeof bibtex !== "string" || bibtex.length > 20_000 || parseBibtex(bibtex).length !== 1) {
+			throw new Error(`invalid BibTeX for reference "${id}"`);
+		}
+		return { id, bibtex };
+	});
+	if (new Set(references.map(({ id }) => id)).size !== references.length) {
+		throw new Error("duplicate reference id");
+	}
+	return references;
+}
+
+/**
+ * `deletePaths` が記事の画像ディレクトリ直下のファイルだけを指すことを確かめる。
+ * 文献を保存するときは hagaki の同じ検査を外すため、代わりにこれを呼ぶ。
+ */
+export function assertAssetPaths(paths: string[], assetsDir: string): void {
+	for (const path of paths) {
+		const name = path.startsWith(assetsDir) ? path.slice(assetsDir.length) : "";
+		if (!name || name === "." || name === ".." || name.includes("/")) {
+			throw new Error(`refusing to delete "${path}"`);
+		}
+	}
 }
