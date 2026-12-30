@@ -1,4 +1,4 @@
-import { defineHandler, type InferProps } from "void";
+import { defineHandler, defineHead, type InferProps } from "void";
 import { requireAuthorPage } from "../../lib/auth";
 import { getEditorPost } from "../../lib/post-editor-server";
 
@@ -11,3 +11,8 @@ export const loader = defineHandler(async (c) => {
 	requireAuthorPage(c);
 	return getEditorPost({ slug: "" });
 });
+
+export const head = defineHead(() => ({
+	title: "新規記事 - にこまるのぶろぐ",
+	meta: [{ name: "robots", content: "noindex, nofollow" }],
+}));

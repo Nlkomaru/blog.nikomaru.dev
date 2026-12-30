@@ -1,11 +1,13 @@
 import { env } from "cloudflare:workers";
+import { defaultImageUrl } from "@morinoparty/hagaki/react";
 import { defineHandler, defineHead, type InferProps } from "void";
 import type { PageParams } from "void/routes";
 import { resolvePostDate } from "../../lib/format-date";
 import { getHagakiClient } from "../../lib/hagaki";
-import { buildRelatedGraph } from "../../lib/related-graph";
 import { getCitedReferences } from "../../lib/references";
+import { buildRelatedGraph } from "../../lib/related-graph";
 import { getRelatedIndex } from "../../lib/related-posts";
+import { buildArticleJsonLd, canonicalPostUrl, extractExcerpt, SITE_NAME } from "../../lib/seo";
 
 export type Props = InferProps<typeof loader>;
 
@@ -22,14 +24,22 @@ export const loader = defineHandler(async (c) => {
 		"Cache-Control",
 		c.req.header("cookie") ? "private, no-store" : "public, max-age=60, stale-while-revalidate=300",
 	);
-	const { title, uuid, description, body } = post;
+	const { title, uuid, description, body, updated } = post;
 	const created = resolvePostDate(post);
+	const imageId = relatedIndex[uuid]?.imageId ?? null;
+	const ogImageUrl = imageId
+		? defaultImageUrl({ cdnBaseUrl: env.HAGAKI_CDN_BASE_URL, articleId: uuid, imageId })
+		: null;
+	const excerpt = description || extractExcerpt(body);
 	return {
 		title,
 		slug,
 		uuid,
 		description,
+		excerpt,
 		created,
+		updated: updated ?? null,
+		ogImageUrl,
 		body,
 		references: await getCitedReferences(uuid, body),
 		related: buildRelatedGraph(relatedIndex, uuid),
@@ -37,7 +47,40 @@ export const loader = defineHandler(async (c) => {
 	};
 });
 
-export const head = defineHead<Props>((_c, post) => ({
-	title: `${post.title || post.slug} - にこまるのぶろぐ`,
-	...(post.description ? { meta: [{ name: "description", content: post.description }] } : {}),
-}));
+export const head = defineHead<Props>((_c, post) => {
+	const title = post.title || post.slug;
+	const pageTitle = `${title} - ${SITE_NAME}`;
+	const canonical = canonicalPostUrl(post.slug);
+	const description = post.excerpt || title;
+	return {
+		title: pageTitle,
+		meta: [
+			{ name: "description", content: description },
+			{ property: "og:site_name", content: SITE_NAME },
+			{ property: "og:type", content: "article" },
+			{ property: "og:title", content: title },
+			{ property: "og:description", content: description },
+			{ property: "og:url", content: canonical },
+			{ property: "og:locale", content: "ja_JP" },
+			...(post.ogImageUrl ? [{ property: "og:image", content: post.ogImageUrl }] : []),
+			{ name: "twitter:card", content: post.ogImageUrl ? "summary_large_image" : "summary" },
+			{ name: "twitter:title", content: title },
+			{ name: "twitter:description", content: description },
+			...(post.ogImageUrl ? [{ name: "twitter:image", content: post.ogImageUrl }] : []),
+		],
+		link: [{ rel: "canonical", href: canonical }],
+		script: [
+			{
+				type: "application/ld+json",
+				innerHTML: buildArticleJsonLd({
+					title,
+					description,
+					slug: post.slug,
+					created: post.created,
+					updated: post.updated,
+					imageUrl: post.ogImageUrl,
+				}),
+			},
+		],
+	};
+});

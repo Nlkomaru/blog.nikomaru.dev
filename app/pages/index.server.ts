@@ -1,8 +1,9 @@
-import { defineHandler, type InferProps } from "void";
+import { defineHandler, defineHead, type InferProps } from "void";
 import { isAllowedAuthor } from "../lib/auth";
 import { postDateSortKey, resolvePostDate } from "../lib/format-date";
 import { getHagakiClient } from "../lib/hagaki";
 import { getRelatedIndex } from "../lib/related-posts";
+import { CANONICAL_ORIGIN, DEFAULT_DESCRIPTION, SITE_NAME } from "../lib/seo";
 import { buildTopConstellation } from "../lib/top-constellation";
 
 export type Props = InferProps<typeof loader>;
@@ -56,3 +57,20 @@ export const loader = defineHandler(async (c) => {
 		constellation,
 	};
 });
+
+export const head = defineHead(() => ({
+	title: SITE_NAME,
+	meta: [
+		{ name: "description", content: DEFAULT_DESCRIPTION },
+		{ property: "og:site_name", content: SITE_NAME },
+		{ property: "og:type", content: "website" },
+		{ property: "og:title", content: SITE_NAME },
+		{ property: "og:description", content: DEFAULT_DESCRIPTION },
+		{ property: "og:url", content: `${CANONICAL_ORIGIN}/talks` },
+		{ property: "og:locale", content: "ja_JP" },
+		{ name: "twitter:card", content: "summary" },
+		{ name: "twitter:title", content: SITE_NAME },
+		{ name: "twitter:description", content: DEFAULT_DESCRIPTION },
+	],
+	link: [{ rel: "canonical", href: `${CANONICAL_ORIGIN}/talks` }],
+}));
