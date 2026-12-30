@@ -34,7 +34,7 @@ export function ReferencePanel({
 	}
 
 	return (
-		<aside aria-labelledby="references-panel" className="reference-panel">
+		<section aria-labelledby="references-panel">
 			<h2 id="references-panel" className="text-sm font-bold text-sub">
 				文献
 			</h2>
@@ -84,6 +84,6 @@ export function ReferencePanel({
 					</li>
 				))}
 			</ul>
-		</aside>
+		</section>
 	);
 }

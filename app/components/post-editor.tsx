@@ -29,10 +29,12 @@ import { FetchError, fetch } from "void/client";
 import { routeUrl } from "void/routes";
 import { citedIds, parseBibtex, type Reference, replaceCites } from "../lib/bibliography";
 import { isDateOnly, toJstDateOnly } from "../lib/format-date";
+import { applySuggestion, type Suggestion } from "../lib/proofread";
 import { collectNewImages, handleInsertImage } from "../lib/post-editor-images";
 import { CitedIdsContext } from "./cited-ids";
 import { DatePicker } from "./date-picker";
 import { PostActions } from "./post-actions";
+import { ProofreadPanel } from "./proofread-panel";
 import { ReferencePanel } from "./reference-panel";
 
 // MDXEditor は client-only なので lazy import で切り出す。
@@ -53,6 +55,11 @@ function placeCaret(x: number, y: number) {
 				range.startContainer,
 				range.startOffset,
 			);
+}
+
+function errorMessage(e: unknown): string {
+	if (e instanceof FetchError) return String(e.data ?? e.message);
+	return e instanceof Error ? e.message : String(e);
 }
 
 interface PostEditorProps {
@@ -93,6 +100,9 @@ export function PostEditor({
 	});
 	const handleEditorReady = useCallback(() => setEditorReady(true), []);
 	const [saving, setSaving] = useState(false);
+	const [proofreading, setProofreading] = useState(false);
+	const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+	const sideRef = useRef<HTMLElement | null>(null);
 	const [imagesEncoding, setImagesEncoding] = useState(false);
 	const [imagesFailed, setImagesFailed] = useState(false);
 	const updatePost = (patch: Partial<PostDetail>) =>
@@ -162,12 +172,58 @@ export function PostEditor({
 		);
 	}
 
+	function replaceBody(body: string) {
+		editorRef.current?.setMarkdown(body);
+		updatePost({ body });
+	}
+
+	async function onProofread() {
+		setProofreading(true);
+		setStatus(null);
+		try {
+			const found = await fetch("/api/posts/proofread", {
+				method: "POST",
+				body: { body: post.body },
+			});
+			setSuggestions(found.suggestions);
+			if (found.suggestions.length === 0) {
+				setStatus({ error: false, message: "直したほうがよい箇所は見つかりませんでした" });
+			}
+			// 狭い画面では本文の下に出るので、見える位置まで送る。
+			requestAnimationFrame(() => sideRef.current?.scrollIntoView({ block: "nearest" }));
+		} catch (e) {
+			setStatus({ error: true, message: errorMessage(e) });
+		} finally {
+			setProofreading(false);
+		}
+	}
+
+	function dismissSuggestions(done: Suggestion[]) {
+		setSuggestions((current) => current.filter((suggestion) => !done.includes(suggestion)));
+	}
+
+	function applySuggestions(accepted: Suggestion[]) {
+		let body = post.body;
+		let skipped = 0;
+		for (const suggestion of accepted) {
+			const next = applySuggestion(body, suggestion);
+			if (next === null) skipped++;
+			else body = next;
+		}
+		if (body !== post.body) replaceBody(body);
+		dismissSuggestions(accepted);
+		setStatus(
+			skipped > 0
+				? { error: true, message: `本文が変わっていたため、${skipped}件は反映できませんでした` }
+				: null,
+		);
+	}
+
 	function removeReference(id: string) {
 		if (cited.includes(id)) {
 			if (!window.confirm("本文中の引用も一緒に消えます。この文献を削除しますか？")) return;
 			const body = replaceCites(post.body, (cite, source) => (cite === id ? "" : source));
-			editorRef.current?.setMarkdown(body);
-			updatePost({ body });
+			replaceBody(body);
 		}
 		setReferences((current) => current.filter((reference) => reference.id !== id));
 	}
@@ -238,13 +294,7 @@ export function PostEditor({
 				viewTransition: false,
 			});
 		} catch (e) {
-			const message =
-				e instanceof FetchError
-					? String(e.data ?? e.message)
-					: e instanceof Error
-						? e.message
-						: String(e);
-			setStatus({ error: true, message });
+			setStatus({ error: true, message: errorMessage(e) });
 		} finally {
 			setSaving(false);
 		}
@@ -296,13 +346,22 @@ export function PostEditor({
 					</CitedIdsContext>
 				</Suspense>
 			</div>
-			<ReferencePanel
-				references={references}
-				cited={cited}
-				onAdd={addReferences}
-				onInsert={(id) => insertCites([id])}
-				onRemove={removeReference}
-			/>
+			<aside ref={sideRef} className="editor-side">
+				{suggestions.length > 0 && (
+					<ProofreadPanel
+						suggestions={suggestions}
+						onApply={applySuggestions}
+						onDismiss={dismissSuggestions}
+					/>
+				)}
+				<ReferencePanel
+					references={references}
+					cited={cited}
+					onAdd={addReferences}
+					onInsert={(id) => insertCites([id])}
+					onRemove={removeReference}
+				/>
+			</aside>
 			<div className="sticky bottom-0 mt-8 flex flex-col gap-2 bg-paper py-4">
 				{(imagesFailed || status?.message) && (
 					<span
@@ -348,6 +407,14 @@ export function PostEditor({
 							<circle cx="9" cy="9" r="2" />
 						</svg>
 						<span>画像</span>
+					</button>
+					<button
+						type="button"
+						className="ghost-btn"
+						disabled={!editorReady || proofreading || !post.body.trim()}
+						onClick={onProofread}
+					>
+						{proofreading ? "校正中" : "校正"}
 					</button>
 					{!isNew && (
 						<PostActions
