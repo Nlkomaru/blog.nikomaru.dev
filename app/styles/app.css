@@ -94,6 +94,13 @@
 			@apply bg-wash text-ink;
 		}
 	}
+	.related-posts {
+		@apply mt-20;
+		/* .page (680px) leaves 300px on each side from here up. */
+		@media (min-width: 1280px) {
+			@apply fixed right-6 bottom-6 mt-0 max-h-[60vh] w-60 overflow-y-auto px-2.5 py-1;
+		}
+	}
 	.btn {
 		@apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-ink px-6 py-2 text-sm font-bold text-paper hover:bg-sub disabled:pointer-events-none disabled:opacity-40;
 		&:focus-visible {

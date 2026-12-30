@@ -3,14 +3,18 @@ import { defineHandler, defineHead, type InferProps } from "void";
 import type { PageParams } from "void/routes";
 import { resolvePostDate } from "../../lib/format-date";
 import { getHagakiClient } from "../../lib/hagaki";
+import { getRelatedPosts } from "../../lib/related-posts";
 
 export type Props = InferProps<typeof loader>;
 
 export const loader = defineHandler(async (c) => {
 	const { slug } = c.req.param() as PageParams<"/posts/[slug]">;
-	const post = await getHagakiClient()
-		.posts.getBySlug(slug)
-		.catch(() => null);
+	const [post, related] = await Promise.all([
+		getHagakiClient()
+			.posts.getBySlug(slug)
+			.catch(() => null),
+		getRelatedPosts(),
+	]);
 	if (!post) return c.notFound();
 	c.header(
 		"Cache-Control",
@@ -18,7 +22,16 @@ export const loader = defineHandler(async (c) => {
 	);
 	const { title, uuid, description, body } = post;
 	const created = resolvePostDate(post);
-	return { title, slug, uuid, description, created, body, cdnBaseUrl: env.HAGAKI_CDN_BASE_URL };
+	return {
+		title,
+		slug,
+		uuid,
+		description,
+		created,
+		body,
+		related: related[uuid] ?? [],
+		cdnBaseUrl: env.HAGAKI_CDN_BASE_URL,
+	};
 });
 
 export const head = defineHead<Props>((_c, post) => ({
