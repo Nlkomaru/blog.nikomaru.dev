@@ -471,8 +471,19 @@
 			@apply text-[0.85em] text-sub tabular-nums no-underline hover:text-ink;
 		}
 		& blockquote {
-			@apply rounded-xl bg-wash px-5 py-4 text-sub;
-			--focus-gap: var(--color-wash);
+			@apply relative px-7 py-4 text-sub;
+			/* Corner brackets (「 」), so a quote does not look like a code block or an admonition. */
+			&::before,
+			&::after {
+				@apply pointer-events-none absolute size-3.5 border-faint;
+				content: "";
+			}
+			&::before {
+				@apply top-0 left-0 border-t-2 border-l-2;
+			}
+			&::after {
+				@apply right-0 bottom-0 border-r-2 border-b-2;
+			}
 			& > :first-child {
 				margin-top: 0;
 			}
