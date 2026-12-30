@@ -13,8 +13,31 @@ export interface SeoPostItem {
 	updated?: string | null;
 }
 
-export function canonicalPostUrl(slug: string): string {
-	return `${CANONICAL_ORIGIN}/blog/${encodeURIComponent(slug)}`;
+export function isPublicIndexingEnabled(value: string | undefined): boolean {
+	return value === "true";
+}
+
+export function buildRobotsTxt(publicIndexing: boolean): string {
+	if (!publicIndexing) {
+		return "User-agent: *\nDisallow: /\n";
+	}
+	return `User-agent: *
+Allow: /
+Disallow: /auth/
+Disallow: /posts/new
+Disallow: /api/
+
+Sitemap: ${BLOG_ORIGIN}/sitemap.xml
+`;
+}
+
+export function canonicalIndexUrl(publicIndexing = false): string {
+	return publicIndexing ? `${BLOG_ORIGIN}/` : `${CANONICAL_ORIGIN}/talks`;
+}
+
+export function canonicalPostUrl(slug: string, publicIndexing = false): string {
+	const encoded = encodeURIComponent(slug);
+	return publicIndexing ? `${BLOG_ORIGIN}/posts/${encoded}` : `${CANONICAL_ORIGIN}/blog/${encoded}`;
 }
 
 export function blogMarkdownUrl(slug: string): string {
@@ -47,8 +70,9 @@ export function buildArticleJsonLd(input: {
 	created: string | null;
 	updated?: string | null;
 	imageUrl?: string | null;
+	publicIndexing?: boolean;
 }): string {
-	const url = canonicalPostUrl(input.slug);
+	const url = canonicalPostUrl(input.slug, input.publicIndexing);
 	const data: Record<string, unknown> = {
 		"@context": "https://schema.org",
 		"@type": "BlogPosting",
@@ -86,11 +110,11 @@ function escapeXml(value: string): string {
 		.replace(/'/g, "&apos;");
 }
 
-export function buildSitemapXml(posts: readonly SeoPostItem[]): string {
+export function buildSitemapXml(posts: readonly SeoPostItem[], publicIndexing = false): string {
 	const entries = [
-		`  <url><loc>${escapeXml(`${CANONICAL_ORIGIN}/talks`)}</loc></url>`,
+		`  <url><loc>${escapeXml(canonicalIndexUrl(publicIndexing))}</loc></url>`,
 		...posts.map((post) => {
-			const loc = escapeXml(canonicalPostUrl(post.slug));
+			const loc = escapeXml(canonicalPostUrl(post.slug, publicIndexing));
 			const lastmodRaw = post.updated ?? post.created;
 			const lastmod = lastmodRaw
 				? `<lastmod>${escapeXml(toJstDateOnly(lastmodRaw))}</lastmod>`
@@ -102,19 +126,19 @@ export function buildSitemapXml(posts: readonly SeoPostItem[]): string {
 	return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}\n</urlset>`;
 }
 
-export function buildLlmsTxt(posts: readonly SeoPostItem[]): string {
+export function buildLlmsTxt(posts: readonly SeoPostItem[], publicIndexing = false): string {
 	const lines = [
 		`# ${SITE_NAME}`,
 		"",
 		`> ${DEFAULT_DESCRIPTION}`,
 		"",
-		`Canonical archive: ${CANONICAL_ORIGIN}/talks`,
+		`Canonical archive: ${canonicalIndexUrl(publicIndexing)}`,
 		"",
 		"## Posts",
 		"",
 		...posts.map((post) => {
 			const date = post.created ? `${toJstDateOnly(post.created)} — ` : "";
-			return `- [${post.title || post.slug}](${canonicalPostUrl(post.slug)}): ${date}Markdown: ${blogMarkdownUrl(post.slug)}`;
+			return `- [${post.title || post.slug}](${canonicalPostUrl(post.slug, publicIndexing)}): ${date}Markdown: ${blogMarkdownUrl(post.slug)}`;
 		}),
 		"",
 	];
@@ -127,10 +151,15 @@ export function buildPostMarkdown(input: {
 	created: string | null;
 	body: string;
 	references: readonly ReferenceSummary[];
+	publicIndexing?: boolean;
 }): string {
 	const lines = [`# ${input.title || input.slug}`, ""];
 	if (input.created) lines.push(`Published: ${toJstDateOnly(input.created)}`);
-	lines.push(`Canonical: ${canonicalPostUrl(input.slug)}`, "", input.body.trim());
+	lines.push(
+		`Canonical: ${canonicalPostUrl(input.slug, input.publicIndexing)}`,
+		"",
+		input.body.trim(),
+	);
 	if (input.references.length > 0) {
 		lines.push("", "## References", "");
 		input.references.forEach((ref, i) => {

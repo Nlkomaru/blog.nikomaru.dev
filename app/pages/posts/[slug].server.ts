@@ -7,7 +7,13 @@ import { getHagakiClient } from "../../lib/hagaki";
 import { getCitedReferences } from "../../lib/references";
 import { buildRelatedGraph } from "../../lib/related-graph";
 import { getRelatedIndex } from "../../lib/related-posts";
-import { buildArticleJsonLd, canonicalPostUrl, extractExcerpt, SITE_NAME } from "../../lib/seo";
+import {
+	buildArticleJsonLd,
+	canonicalPostUrl,
+	extractExcerpt,
+	isPublicIndexingEnabled,
+	SITE_NAME,
+} from "../../lib/seo";
 
 export type Props = InferProps<typeof loader>;
 
@@ -48,13 +54,15 @@ export const loader = defineHandler(async (c) => {
 });
 
 export const head = defineHead<Props>((_c, post) => {
+	const publicIndexing = isPublicIndexingEnabled(env.BLOG_PUBLIC_INDEXING);
 	const title = post.title || post.slug;
 	const pageTitle = `${title} - ${SITE_NAME}`;
-	const canonical = canonicalPostUrl(post.slug);
+	const canonical = canonicalPostUrl(post.slug, publicIndexing);
 	const description = post.excerpt || title;
 	return {
 		title: pageTitle,
 		meta: [
+			...(!publicIndexing ? [{ name: "robots", content: "noindex, nofollow" }] : []),
 			{ name: "description", content: description },
 			{ property: "og:site_name", content: SITE_NAME },
 			{ property: "og:type", content: "article" },
@@ -79,6 +87,7 @@ export const head = defineHead<Props>((_c, post) => {
 					created: post.created,
 					updated: post.updated,
 					imageUrl: post.ogImageUrl,
+					publicIndexing,
 				}),
 			},
 		],
