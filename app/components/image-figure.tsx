@@ -13,9 +13,9 @@ interface ImageFigureProps {
 /** 画像の外枠。ポラロイドか、出典がある画像には、下に説明を出す。記事とエディタで共通に使う。 */
 export function ImageFigure({ alt, attributes, renderCite, children }: ImageFigureProps) {
 	const ids = useContext(CitedIdsContext);
-	const { size, frame, cite } = attributes;
+	const { size, frame, row, cite } = attributes;
 	return (
-		<span className="image-figure" data-size={size} data-frame={frame}>
+		<span className="image-figure" data-size={size} data-frame={frame} data-row={row}>
 			{children}
 			{(cite || frame === "polaroid") && (
 				<span className="image-caption">

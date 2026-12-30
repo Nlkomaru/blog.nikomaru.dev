@@ -30,4 +30,12 @@ export const IMAGE_STYLES: ImageStyle[] = [
 			{ value: "circle", label: "まる" },
 		],
 	},
+	{
+		name: "row",
+		label: "並べ方",
+		options: [
+			{ value: "", label: "ふつう" },
+			{ value: "next", label: "次の画像と横並び" },
+		],
+	},
 ];
