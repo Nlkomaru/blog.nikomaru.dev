@@ -55,6 +55,14 @@ export async function findDraftBySlug(slug: string): Promise<PostDetail | null> 
 	return drafts.find((draft) => draft.slug === slug) ?? null;
 }
 
+/** リポジトリにある最新の記事。呼び出し側で執筆者かどうかを確かめること。 */
+export async function findSavedPost(uuid: string, slug: string): Promise<PostDetail | null> {
+	const post = await getHagakiClient()
+		.posts.getFromRepo(uuid)
+		.catch(() => null);
+	return post?.slug === slug ? post : null;
+}
+
 /** Editor page data. Callers must run `requireAuthorPage` first. */
 export async function getEditorPost(data: GetEditorPostInput) {
 	const client = getHagakiClient();

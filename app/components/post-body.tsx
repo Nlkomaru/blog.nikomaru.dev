@@ -43,8 +43,8 @@ function linkCites(markdown: string, ids: string[]): string {
 	return replaceCites(markdown, (id) => `[${ids.indexOf(id) + 1}](${CITE_HREF}${id})`);
 }
 
-/** 下書きの画像は CDN にないため、認証付き API から読む。 */
-const draftImageUrl: HagakiImageUrlResolver = ({ articleId, imageId }) =>
+/** リポジトリから読んだ記事の画像は CDN にまだないことがあるため、認証付き API から読む。 */
+const repoImageUrl: HagakiImageUrlResolver = ({ articleId, imageId }) =>
 	`/api/posts/image?uuid=${encodeURIComponent(articleId)}&id=${encodeURIComponent(imageId)}`;
 
 export interface PostBodyProps {
@@ -52,18 +52,18 @@ export interface PostBodyProps {
 	/** 記事 uuid — `<Image>` の URL 解決(articleId)に使う。 */
 	articleId: string;
 	cdnBaseUrl: string;
-	draft?: boolean;
+	fromRepo?: boolean;
 	className?: string;
 }
 
-export function PostBody({ markdown, articleId, cdnBaseUrl, draft, className }: PostBodyProps) {
+export function PostBody({ markdown, articleId, cdnBaseUrl, fromRepo, className }: PostBodyProps) {
 	const ids = citedIds(markdown);
 	return (
 		<div className={className}>
 			<HagakiImageConfig
 				articleId={articleId}
 				cdnBaseUrl={cdnBaseUrl}
-				urlFor={draft ? draftImageUrl : undefined}
+				urlFor={fromRepo ? repoImageUrl : undefined}
 			>
 				<CitedIdsContext value={ids}>
 					<HagakiMarkdown
