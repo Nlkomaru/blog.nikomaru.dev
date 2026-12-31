@@ -1,5 +1,4 @@
 import { env } from "cloudflare:workers";
-import { defaultImageUrl } from "@morinoparty/hagaki/react";
 import { defineHandler, defineHead, type InferProps } from "void";
 import type { PageParams } from "void/routes";
 import { isAllowedAuthor } from "../../lib/auth";
@@ -42,8 +41,9 @@ export const loader = defineHandler(async (c) => {
 	const { title, uuid, description, body, updated } = post;
 	const created = resolvePostDate(post);
 	const imageId = post.thumbnail?.imageId ?? relatedIndex[uuid]?.imageId ?? null;
+	// SNS は AVIF を表示できないことがあるため、blog-content のビルドが作る JPEG を使う。
 	const ogImageUrl = imageId
-		? defaultImageUrl({ cdnBaseUrl: env.HAGAKI_CDN_BASE_URL, articleId: uuid, imageId })
+		? `${env.HAGAKI_CDN_BASE_URL}/article/${uuid}/og/${imageId}.jpg`
 		: null;
 	const excerpt = description || extractExcerpt(body);
 	return {
