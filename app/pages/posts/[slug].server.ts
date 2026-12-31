@@ -41,7 +41,7 @@ export const loader = defineHandler(async (c) => {
 	);
 	const { title, uuid, description, body, updated } = post;
 	const created = resolvePostDate(post);
-	const imageId = relatedIndex[uuid]?.imageId ?? null;
+	const imageId = post.thumbnail?.imageId ?? relatedIndex[uuid]?.imageId ?? null;
 	const ogImageUrl = imageId
 		? defaultImageUrl({ cdnBaseUrl: env.HAGAKI_CDN_BASE_URL, articleId: uuid, imageId })
 		: null;

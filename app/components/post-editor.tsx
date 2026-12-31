@@ -1,10 +1,6 @@
 import { type PostDetail, resolveCdnUrl } from "@morinoparty/hagaki";
 import type { MDXEditorMethods } from "@morinoparty/hagaki/editor";
-import {
-	diffRemovedImagePaths,
-	imageComponentMarkdown,
-	type ImagePathConfig,
-} from "@morinoparty/hagaki/markdown";
+import { imageComponentMarkdown, type ImagePathConfig } from "@morinoparty/hagaki/markdown";
 import {
 	getPending,
 	hasActive,
@@ -30,12 +26,14 @@ import { routeUrl } from "void/routes";
 import { changeCitedId, citedIds, parseBibtex, type Reference } from "../lib/bibliography";
 import { isDateOnly, toJstDateOnly } from "../lib/format-date";
 import { applySuggestion, type Suggestion } from "../lib/proofread";
-import { collectNewImages, handleInsertImage } from "../lib/post-editor-images";
+import { collectNewImages, createThumbnail, handleInsertImage } from "../lib/post-editor-images";
+import { removedImagePaths } from "../lib/post-images";
 import { CitedIdsContext, ReferencesContext } from "./cited-ids";
 import { DatePicker } from "./date-picker";
 import { PostActions } from "./post-actions";
 import { ProofreadPanel } from "./proofread-panel";
 import { ReferencePanel } from "./reference-panel";
+import { ThumbnailField } from "./thumbnail-field";
 
 // MDXEditor は client-only なので lazy import で切り出す。
 const Editor = lazy(() => import("./editor").then((m) => ({ default: m.Editor })));
@@ -89,6 +87,7 @@ export function PostEditor({
 	const [post, setPost] = useState<PostDetail>(initial);
 	// The body as it lives on GitHub; diffed at save time to delete removed images.
 	const [committedBody, setCommittedBody] = useState(initial.body);
+	const [committedThumbnail, setCommittedThumbnail] = useState(initial.thumbnail);
 	const [references, setReferences] = useState(initialReferences);
 	const [committedReferences, setCommittedReferences] = useState(initialReferences);
 	const [savedDraft, setSavedDraft] = useState(Boolean(initial.draft));
@@ -150,6 +149,28 @@ export function PostEditor({
 			setStatus({ error: true, message });
 		}
 	}
+
+	/** 未保存のまま差し替えたサムネイルは、どこからも参照されないので捨てる。 */
+	function setThumbnail(thumbnail: PostDetail["thumbnail"]) {
+		if (post.thumbnail && post.thumbnail.imageId !== committedThumbnail?.imageId) {
+			removePending(post.thumbnail.imageId);
+		}
+		updatePost({ thumbnail });
+	}
+
+	async function pickThumbnail(file: File) {
+		setStatus(null);
+		try {
+			setThumbnail(await createThumbnail(file));
+		} catch (e) {
+			setStatus({ error: true, message: `サムネイルを変換できませんでした: ${errorMessage(e)}` });
+		}
+	}
+
+	// 未コミットの画像はメモリ上の object URL、コミット済みは下書きでも読める認証付き API。
+	const imagePreviewUrlFor = (id: string) =>
+		getPending(id)?.previewUrl ??
+		`/api/posts/image?uuid=${encodeURIComponent(post.uuid)}&id=${encodeURIComponent(id)}`;
 
 	/** 同じ id の文献は、貼り直した内容で置き換える。 */
 	function addReferences(added: Reference[]) {
@@ -293,9 +314,17 @@ export function PostEditor({
 		setSaving(true);
 		setStatus(null);
 		try {
-			const { uuid, body } = post;
-			const images = await collectNewImages(body, committedBody);
-			const deletePaths = diffRemovedImagePaths(committedBody, body, imagePaths);
+			const { uuid, body, thumbnail } = post;
+			const images = await collectNewImages(
+				body,
+				committedBody,
+				thumbnail?.imageId === committedThumbnail?.imageId ? undefined : thumbnail?.imageId,
+			);
+			const deletePaths = removedImagePaths(
+				{ body: committedBody, thumbnail: committedThumbnail },
+				post,
+				imagePaths,
+			);
 			await fetch("/api/posts/commit", {
 				method: "POST",
 				body: {
@@ -307,6 +336,7 @@ export function PostEditor({
 			});
 			// コミットに載った分だけ pending を破棄する。clearAll だと保存中に挿入された画像まで消える。
 			setCommittedBody(body);
+			setCommittedThumbnail(thumbnail);
 			setCommittedReferences(references);
 			setSavedDraft(isDraft);
 			for (const { imageId } of images) removePending(imageId);
@@ -337,6 +367,12 @@ export function PostEditor({
 			<div className="mt-3">
 				<DatePicker value={displayDate} today={today} onChange={setDateOverride} />
 			</div>
+			<ThumbnailField
+				thumbnail={post.thumbnail}
+				previewUrlFor={imagePreviewUrlFor}
+				onPick={(file) => void pickThumbnail(file)}
+				onRemove={() => setThumbnail(null)}
+			/>
 			<div
 				className="mt-8"
 				onPasteCapture={onBodyTransfer}
@@ -361,11 +397,7 @@ export function PostEditor({
 								onError={(e) =>
 									setStatus({ error: true, message: e instanceof Error ? e.message : String(e) })
 								}
-								// 未コミットの画像はメモリ上の object URL、コミット済みは下書きでも読める認証付き API。
-								imagePreviewUrlFor={(id) =>
-									getPending(id)?.previewUrl ??
-									`/api/posts/image?uuid=${encodeURIComponent(post.uuid)}&id=${encodeURIComponent(id)}`
-								}
+								imagePreviewUrlFor={imagePreviewUrlFor}
 								onImagePreview={async (src) => resolveCdnUrl(src, cdnBaseUrl)}
 							/>
 						</ReferencesContext>

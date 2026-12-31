@@ -1,9 +1,10 @@
-import type { EncodedImage } from "@morinoparty/hagaki";
-import type { ImageComponentAttrs } from "@morinoparty/hagaki/markdown";
+import type { EncodedImage, Thumbnail } from "@morinoparty/hagaki";
+import { blurhashToBase64, type ImageComponentAttrs } from "@morinoparty/hagaki/markdown";
 import {
 	encodePendingImages,
 	findUncommittedImageIds,
 	PendingImageError,
+	removePending,
 	startPending,
 } from "@morinoparty/hagaki/pending-images";
 
@@ -28,16 +29,30 @@ export async function handleInsertImage(file: File): Promise<ImageComponentAttrs
 	};
 }
 
+/** サムネイル用の画像。本文に現れず失敗を後から回収できないため、エンコードの完了まで待つ。 */
+export async function createThumbnail(file: File): Promise<Thumbnail> {
+	const { id, blurhash, done } = await startPending({ file });
+	try {
+		await done;
+	} catch (e) {
+		removePending(id);
+		throw e;
+	}
+	return { imageId: id, blurhash64: blurhashToBase64(blurhash) };
+}
+
 /**
  * 保存ペイロードの画像部分。本文が参照していて、まだコミットされていない
- * 画像のエンコード完了を待ち、base64 にして返す。
+ * 画像と、新しいサムネイルのエンコード完了を待ち、base64 にして返す。
  */
 export async function collectNewImages(
 	body: string,
 	committedBody: string,
+	newThumbnailId?: string,
 ): Promise<EncodedImage[]> {
 	try {
-		return await encodePendingImages(findUncommittedImageIds(body, committedBody));
+		const ids = findUncommittedImageIds(body, committedBody);
+		return await encodePendingImages(newThumbnailId ? [...ids, newThumbnailId] : ids);
 	} catch (e) {
 		if (e instanceof PendingImageError) {
 			throw new Error(
