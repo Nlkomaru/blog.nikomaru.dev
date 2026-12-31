@@ -381,6 +381,23 @@
 			@apply bg-wash text-ink;
 		}
 	}
+	/* 題名の下に並ぶ操作（日付・サムネイル・編集など） */
+	.meta-btn {
+		@apply inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-sm whitespace-nowrap text-sub tabular-nums hover:bg-wash hover:text-ink disabled:cursor-default disabled:opacity-40;
+		&:focus-visible,
+		&[aria-expanded="true"] {
+			@apply bg-wash text-ink;
+		}
+	}
+	.popover {
+		@apply absolute z-20 max-w-[calc(100vw-2.5rem)] rounded-xl border border-ink/10 bg-paper shadow-[0_10px_30px_-10px_rgb(29_37_44_/_0.18)];
+	}
+	.popover-item {
+		@apply cursor-pointer rounded-lg px-2.5 py-1.5 text-left text-xs text-ink hover:bg-wash;
+		&:focus-visible {
+			@apply bg-wash;
+		}
+	}
 	.floating-menu {
 		@apply absolute z-30 flex w-max max-w-[calc(100vw-1rem)] flex-wrap items-center gap-0.5 rounded-xl border border-ink/10 bg-paper p-1 shadow-[0_10px_30px_-10px_rgb(29_37_44_/_0.25)];
 	}

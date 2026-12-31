@@ -22,7 +22,7 @@ export default function PostPage(post: Props) {
 				>
 					{post.title || post.slug}
 				</h1>
-				<div className="mt-3 flex items-center gap-4 text-sm text-sub">
+				<div className="mt-2 flex min-h-8 items-center gap-2 text-sm text-sub">
 					{post.draft && <span className="draft-badge">下書き</span>}
 					{post.created && <time className="tabular-nums">{formatDate(post.created)}</time>}
 					{session?.isAuthor && (
@@ -32,8 +32,21 @@ export default function PostPage(post: Props) {
 									params: { slug: post.slug },
 									query: post.fromRepo ? { uuid: post.uuid } : undefined,
 								})}
-								className="nav-link"
+								className="meta-btn ml-2"
 							>
+								<svg
+									aria-hidden="true"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									strokeWidth="2"
+									strokeLinecap="round"
+									strokeLinejoin="round"
+									className="size-3.5 shrink-0"
+								>
+									<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" />
+									<path d="m15 5 4 4" />
+								</svg>
 								編集
 							</Link>
 							<PostActions

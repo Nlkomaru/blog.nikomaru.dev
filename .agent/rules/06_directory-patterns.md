@@ -15,7 +15,7 @@
   - `api/posts/commit.ts`: 記事保存 API（Origin / Content-Type 検査 + `requireAuthor`）
 - `app/middleware/01.session.ts` - リクエストごとにセッションを解決し、`authSession` と `shared` を設定
 - `app/env.ts` - Void に Worker シークレット名を宣言する（値は varlock）
-- `app/components/` - `editor.tsx`, `post-editor.tsx`, `post-body.tsx`, `editor-i18n.ts`
+- `app/components/` - `editor.tsx`, `post-editor.tsx`, `post-body.tsx`, `editor-i18n.ts`, `use-popover.ts`（日付・サムネイル・「⋯」メニューの開閉）
 - `app/lib/` - サーバー / 共通ヘルパー
   - `auth.ts`: Better Auth 設定（`validateUserInfo` による制限）と `isAllowedAuthor` / `requireAuthor` / `requireAuthorPage`
   - `hagaki.ts`: hagaki クライアント生成
