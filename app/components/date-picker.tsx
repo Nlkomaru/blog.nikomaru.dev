@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
+import { usePopover } from "./use-popover";
 
 const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"] as const;
 
@@ -57,33 +58,9 @@ export interface DatePickerProps {
  * 常に `YYYY/MM/DD` を表示し、クリックで月カレンダーを開いてそのまま日付を切り替えられる。
  */
 export function DatePicker({ value, today, onChange }: DatePickerProps) {
-	const [open, setOpen] = useState(false);
+	const { open, setOpen, close, containerRef, triggerRef } = usePopover();
 	const initialYm = parseYearMonth(value);
 	const [view, setView] = useState(initialYm);
-	const containerRef = useRef<HTMLDivElement | null>(null);
-	const triggerRef = useRef<HTMLButtonElement | null>(null);
-
-	useEffect(() => {
-		if (!open) return;
-		function handlePointerDown(e: PointerEvent) {
-			if (!containerRef.current?.contains(e.target as Node)) {
-				setOpen(false);
-			}
-		}
-		function handleKeyDown(e: KeyboardEvent) {
-			if (e.key === "Escape") {
-				setOpen(false);
-				triggerRef.current?.focus();
-			}
-		}
-		document.addEventListener("pointerdown", handlePointerDown);
-		document.addEventListener("keydown", handleKeyDown);
-		return () => {
-			document.removeEventListener("pointerdown", handlePointerDown);
-			document.removeEventListener("keydown", handleKeyDown);
-		};
-	}, [open]);
-
 	const cells = useMemo(() => buildCalendarDays(view.year, view.month), [view.year, view.month]);
 
 	function toggleOpen() {
@@ -101,7 +78,7 @@ export function DatePicker({ value, today, onChange }: DatePickerProps) {
 	}
 
 	return (
-		<div ref={containerRef} className="relative inline-block">
+		<div ref={containerRef} className="relative">
 			<button
 				ref={triggerRef}
 				type="button"
@@ -109,7 +86,7 @@ export function DatePicker({ value, today, onChange }: DatePickerProps) {
 				aria-expanded={open}
 				aria-label="書いた日付を変更"
 				onClick={toggleOpen}
-				className="-mx-2 -my-1 inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-sm text-sub tabular-nums hover:bg-wash hover:text-ink"
+				className="meta-btn"
 			>
 				<svg
 					aria-hidden="true"
@@ -133,7 +110,7 @@ export function DatePicker({ value, today, onChange }: DatePickerProps) {
 				<div
 					role="dialog"
 					aria-label="日付を選択"
-					className="absolute top-full left-0 z-20 mt-2 w-[17.5rem] rounded-xl border border-ink/10 bg-paper p-3 shadow-[0_10px_30px_-10px_rgb(29_37_44_/_0.18)]"
+					className="popover top-full left-0 mt-2 w-[17.5rem] p-3"
 				>
 					<div className="mb-2 flex items-center justify-between">
 						<button
@@ -198,8 +175,7 @@ export function DatePicker({ value, today, onChange }: DatePickerProps) {
 									aria-pressed={selected}
 									onClick={() => {
 										onChange(cell.date);
-										setOpen(false);
-										triggerRef.current?.focus();
+										close();
 									}}
 									className={`inline-flex h-8 w-full cursor-pointer items-center justify-center rounded-md text-xs tabular-nums ${
 										selected

@@ -364,15 +364,15 @@ export function PostEditor({
 				onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
 				onChange={(e) => updatePost({ title: e.target.value.replace(/\s*\n\s*/g, " ") })}
 			/>
-			<div className="mt-3">
+			<div className="relative mt-2 -ml-2 flex items-center gap-2">
 				<DatePicker value={displayDate} today={today} onChange={setDateOverride} />
+				<ThumbnailField
+					thumbnail={post.thumbnail}
+					previewUrlFor={imagePreviewUrlFor}
+					onPick={pickThumbnail}
+					onRemove={() => setThumbnail(null)}
+				/>
 			</div>
-			<ThumbnailField
-				thumbnail={post.thumbnail}
-				previewUrlFor={imagePreviewUrlFor}
-				onPick={(file) => void pickThumbnail(file)}
-				onRemove={() => setThumbnail(null)}
-			/>
 			<div
 				className="mt-8"
 				onPasteCapture={onBodyTransfer}
@@ -457,6 +457,7 @@ export function PostEditor({
 							uuid={post.uuid}
 							title={initial.title || slug}
 							disabled={saving}
+							menuClassName="bottom-full mb-2"
 							onError={(message) => setStatus({ error: true, message })}
 						/>
 					)}
