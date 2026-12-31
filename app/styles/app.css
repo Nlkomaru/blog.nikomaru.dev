@@ -767,6 +767,9 @@
 		margin-top: 0.3em;
 	}
 }
+.page .mobile-break {
+	@apply mx-0.5 text-[0.8em] text-faint not-italic select-none;
+}
 .page .mdxeditor-root-contenteditable blockquote {
 	margin: 1.6em 0;
 	border: 0;
