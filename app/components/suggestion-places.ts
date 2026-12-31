@@ -3,7 +3,7 @@ import { locateMarkdown, type Suggestion } from "../lib/proofread";
 
 const EDITOR = ".mdxeditor-root-contenteditable";
 /** 本文の Markdown ではタグやコードになり、文字として比べられないもの。 */
-const SKIPPED = ".cite, .mobile-break, .image-figure, .cm-editor";
+const SKIPPED = ".cite, .soft-break, .image-figure, .cm-editor";
 
 function findPlaces(root: Element, suggestions: Suggestion[]): Map<string, Range> {
 	const nodes: Text[] = [];

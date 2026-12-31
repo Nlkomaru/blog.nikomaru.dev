@@ -774,6 +774,11 @@
 		margin-top: 0.3em;
 	}
 }
+/* Text with marked break points wraps there or after punctuation, not between any two characters. */
+.article :is(p, li, h1, h2, h3, h4, h5, h6):has(wbr) {
+	word-break: keep-all;
+	overflow-wrap: anywhere;
+}
 /* Where the suggestions in the side panel apply. */
 ::highlight(suggestion) {
 	background-color: #fef2f2;
@@ -783,7 +788,7 @@
 	background-color: #fecaca;
 	text-decoration: underline 2px #dc2626;
 }
-.page .mobile-break {
+.page .soft-break {
 	@apply mx-0.5 text-[0.8em] text-faint not-italic select-none;
 }
 .page .mdxeditor-root-contenteditable blockquote {

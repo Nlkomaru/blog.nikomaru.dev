@@ -1,6 +1,6 @@
 import type { ReferenceSummary } from "./bibliography";
 import { toJstDateOnly } from "./format-date";
-import { removeMobileBreaks } from "./mobile-break";
+import { removeSoftBreaks } from "./soft-break";
 
 export const CANONICAL_ORIGIN = "https://www.nikomaru.dev";
 export const BLOG_ORIGIN = "https://blog.nikomaru.dev";
@@ -47,7 +47,7 @@ export function blogMarkdownUrl(slug: string): string {
 
 /** Markdown / MDX 本文から検索結果や OGP 向けの短い説明文を作る。 */
 export function extractExcerpt(markdown: string, maxLength = 140): string {
-	const cleaned = removeMobileBreaks(markdown)
+	const cleaned = removeSoftBreaks(markdown)
 		.replace(/```[\s\S]*?```/g, " ")
 		.replace(/~~~[\s\S]*?~~~/g, " ")
 		.replace(/<Image\b[^>]*\/>/g, " ")
@@ -159,7 +159,7 @@ export function buildPostMarkdown(input: {
 	lines.push(
 		`Canonical: ${canonicalPostUrl(input.slug, input.publicIndexing)}`,
 		"",
-		removeMobileBreaks(input.body).trim(),
+		removeSoftBreaks(input.body).trim(),
 	);
 	if (input.references.length > 0) {
 		lines.push("", "## References", "");

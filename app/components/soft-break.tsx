@@ -9,28 +9,28 @@ import {
 } from "@mdxeditor/editor";
 import type { Realm } from "@mdxeditor/gurx";
 
-/** 広い画面で編集していても入れた場所が分かるように、記号を出す。 */
-function MobileBreakEditor() {
+/** 改行していないときも入れた場所が分かるように、記号を出す。 */
+function SoftBreakEditor() {
 	return (
 		<>
-			<span className="mobile-break" title="スマホだけの改行">
-				↵
+			<span className="soft-break" title="折り返す位置">
+				¦
 			</span>
-			<br className="sm:hidden" />
+			<wbr />
 		</>
 	);
 }
 
 const descriptor: JsxComponentDescriptor = {
-	name: "MobileBreak",
+	name: "SoftBreak",
 	kind: "text",
 	props: [],
 	hasChildren: false,
-	Editor: MobileBreakEditor,
+	Editor: SoftBreakEditor,
 };
 
-/** カーソルの位置、または選んだ文字の後ろに `<MobileBreak />` を入れる。 */
-export function insertMobileBreak(realm: Realm) {
+/** カーソルの位置、または選んだ文字の後ろに `<SoftBreak />` を入れる。 */
+export function insertSoftBreak(realm: Realm) {
 	realm.getValue(activeEditor$)?.update(
 		() => {
 			const selection = lexical.$getSelection();
@@ -40,12 +40,12 @@ export function insertMobileBreak(realm: Realm) {
 			selection.anchor.set(key, offset, type);
 			selection.focus.set(key, offset, type);
 		},
-		{ onUpdate: () => realm.pub(insertJsx$, { kind: "text", name: "MobileBreak", props: {} }) },
+		{ onUpdate: () => realm.pub(insertJsx$, { kind: "text", name: "SoftBreak", props: {} }) },
 	);
 }
 
-/** エディタで `<MobileBreak />` を扱う。`jsxPlugin` より後ろに置く。 */
-export const mobileBreakPlugin = realmPlugin({
+/** エディタで `<SoftBreak />` を扱う。`jsxPlugin` より後ろに置く。 */
+export const softBreakPlugin = realmPlugin({
 	init(realm) {
 		realm.pub(jsxComponentDescriptors$, [...realm.getValue(jsxComponentDescriptors$), descriptor]);
 		realm.pub(createActiveEditorSubscription$, (editor) =>
@@ -54,7 +54,7 @@ export const mobileBreakPlugin = realmPlugin({
 				(event) => {
 					if (!event?.shiftKey || !(event.ctrlKey || event.metaKey)) return false;
 					event.preventDefault();
-					insertMobileBreak(realm);
+					insertSoftBreak(realm);
 					return true;
 				},
 				lexical.COMMAND_PRIORITY_CRITICAL,
