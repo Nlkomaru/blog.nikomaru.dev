@@ -1,4 +1,5 @@
 import { type Suggestion, suggestionDiff } from "../lib/proofread";
+import { useSuggestionPlaces } from "./suggestion-places";
 
 interface ProofreadPanelProps {
 	/** 「校正」か「改善」。 */
@@ -10,6 +11,7 @@ interface ProofreadPanelProps {
 
 /** 校正や改善の提案。1 件ずつ、またはまとめて本文に反映する。 */
 export function ProofreadPanel({ title, suggestions, onApply, onDismiss }: ProofreadPanelProps) {
+	const { active, setActive, listRef, show } = useSuggestionPlaces(suggestions);
 	return (
 		<section aria-labelledby="proofread-panel">
 			<div className="flex items-center">
@@ -23,18 +25,29 @@ export function ProofreadPanel({ title, suggestions, onApply, onDismiss }: Proof
 					すべて反映
 				</button>
 			</div>
-			<ul className="mt-2 space-y-3 text-xs leading-relaxed">
+			<ul ref={listRef} className="mt-2 space-y-3 text-xs leading-relaxed">
 				{suggestions.map((suggestion) => {
 					const { head, removed, added, tail } = suggestionDiff(suggestion);
 					return (
-						<li key={suggestion.before} className="rounded-lg bg-wash px-3 py-2 break-words">
-							<p>
+						<li
+							key={suggestion.before}
+							className="suggestion"
+							data-active={suggestion.before === active}
+							onPointerEnter={() => setActive(suggestion.before)}
+							onFocus={() => setActive(suggestion.before)}
+						>
+							<button
+								type="button"
+								title="本文の場所を表示"
+								className="block w-full cursor-pointer text-left"
+								onClick={() => show(suggestion.before)}
+							>
 								{head}
 								{removed && <del className="text-taken">{removed}</del>}
 								{added && <ins className="font-bold no-underline">{added}</ins>}
 								{tail}
-							</p>
-							<p className="mt-1 text-sub">{suggestion.reason}</p>
+								<span className="mt-1 block text-sub">{suggestion.reason}</span>
+							</button>
 							<div className="-mr-2 flex justify-end">
 								<button
 									type="button"

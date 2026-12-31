@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vite-plus/test";
 import {
 	applySuggestion,
+	locateMarkdown,
 	parseProofreadCompletion,
 	suggestionDiff,
 	suggestionsWithin,
@@ -157,5 +158,25 @@ describe("suggestionsWithin", () => {
 				suggest("次の文。", "次の\n\n文。"),
 			]),
 		).toEqual([]);
+	});
+});
+
+describe("locateMarkdown", () => {
+	test("finds a Markdown passage across text nodes", () => {
+		expect(
+			locateMarkdown(
+				["前。", "太い", "文字と", "リンク", "です。"],
+				'**太い**文字と[リンク](/x)<Cite id="a" />',
+			),
+		).toEqual({ start: { index: 1, offset: 0 }, end: { index: 3, offset: 3 } });
+		expect(locateMarkdown(["a b", "c"], "b\nc")).toEqual({
+			start: { index: 0, offset: 2 },
+			end: { index: 1, offset: 1 },
+		});
+	});
+
+	test("returns null when the passage is gone", () => {
+		expect(locateMarkdown(["本文"], "別の文")).toBeNull();
+		expect(locateMarkdown(["本文"], "**")).toBeNull();
 	});
 });

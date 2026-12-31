@@ -275,6 +275,13 @@
 	.editor-side {
 		@apply mt-10 space-y-8;
 	}
+	.suggestion {
+		@apply rounded-lg bg-wash px-3 py-2 break-words;
+		&[data-active="true"] {
+			background: var(--color-accent-soft);
+			box-shadow: inset 0 0 0 1.5px var(--color-accent-bright);
+		}
+	}
 	.reference-item {
 		@apply flex min-w-0 grow cursor-pointer gap-1 rounded-lg px-2 py-1.5 text-left hover:bg-wash;
 	}
@@ -766,6 +773,15 @@
 	& + li {
 		margin-top: 0.3em;
 	}
+}
+/* Where the suggestions in the side panel apply. */
+::highlight(suggestion) {
+	background-color: #fef2f2;
+	text-decoration: underline 1.5px #fca5a5;
+}
+::highlight(suggestion-active) {
+	background-color: #fecaca;
+	text-decoration: underline 2px #dc2626;
 }
 .page .mobile-break {
 	@apply mx-0.5 text-[0.8em] text-faint not-italic select-none;
