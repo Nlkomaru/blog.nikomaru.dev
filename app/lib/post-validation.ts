@@ -62,6 +62,10 @@ export function validateCommitInput(raw: unknown): ValidatedCommitPayload {
 	if (postRecord.description !== undefined && typeof postRecord.description !== "string") {
 		throw new Error("description must be a string");
 	}
+	if (postRecord.thumbnail) {
+		const { imageId, blurhash64 } = postRecord.thumbnail as Record<string, unknown>;
+		if (!isUuid(imageId) || typeof blurhash64 !== "string") throw new Error("invalid thumbnail");
+	}
 	if (typeof postRecord.body !== "string") throw new Error("body must be a string");
 	if (postRecord.option !== undefined) {
 		if (

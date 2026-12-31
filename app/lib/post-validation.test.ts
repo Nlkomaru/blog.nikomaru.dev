@@ -49,6 +49,15 @@ describe("validateCommitInput", () => {
 		expect(result.deletePaths).toEqual([`content/article/${POST_UUID}/assets/${IMAGE_UUID}.avif`]);
 	});
 
+	test("accepts a thumbnail and rejects one whose id is not a uuid", () => {
+		const withThumbnail = (imageId: string) =>
+			validInput({
+				post: { ...(validInput().post as object), thumbnail: { imageId, blurhash64: "" } },
+			});
+		expect(validateCommitInput(withThumbnail(IMAGE_UUID)).post.thumbnail?.imageId).toBe(IMAGE_UUID);
+		expect(() => validateCommitInput(withThumbnail("../x"))).toThrow(/thumbnail/);
+	});
+
 	test("rejects empty base64, invalid uuid, and invalid slug", () => {
 		expect(() =>
 			validateCommitInput(validInput({ images: [{ imageId: IMAGE_UUID, base64: "" }] })),
