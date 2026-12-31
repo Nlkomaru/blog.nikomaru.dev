@@ -50,6 +50,38 @@ export function usableSuggestions(body: string, suggestions: Suggestion[]): Sugg
 const plainText = (text: string) =>
 	text.replace(/<\/?[A-Za-z][^>]*>|\]\([^)]*\)|^\s*\d+\.\s|[\s*_~`>#[\]\\|+-]/gm, "");
 
+interface TextPosition {
+	/** `texts` の添字と、その中の位置。 */
+	index: number;
+	offset: number;
+}
+
+/**
+ * 画面上の文字（テキストノードごと）から、Markdown の一節がある場所を探す。
+ * `end` は最後の文字の次の位置。見つからなければ `null`。
+ */
+export function locateMarkdown(
+	texts: string[],
+	markdown: string,
+): { start: TextPosition; end: TextPosition } | null {
+	const needle = plainText(markdown);
+	if (!needle) return null;
+	let plain = "";
+	const positions: TextPosition[] = [];
+	texts.forEach((text, index) => {
+		for (let offset = 0; offset < text.length; offset++) {
+			const char = text.charAt(offset);
+			if (/[\s*_~`>#[\]\\|+-]/.test(char)) continue;
+			plain += char;
+			positions.push({ index, offset });
+		}
+	});
+	const at = plain.indexOf(needle);
+	const start = positions[at];
+	const last = positions[at + needle.length - 1];
+	return start && last ? { start, end: { ...last, offset: last.offset + 1 } } : null;
+}
+
 /** 選択した文字の中だけを、行の構成を変えずに直す提案を返す。 */
 export function suggestionsWithin(selection: string, suggestions: Suggestion[]): Suggestion[] {
 	const selected = plainText(selection);
