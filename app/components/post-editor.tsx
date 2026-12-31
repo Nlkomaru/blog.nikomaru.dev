@@ -40,9 +40,6 @@ import { ReferencePanel } from "./reference-panel";
 // MDXEditor は client-only なので lazy import で切り出す。
 const Editor = lazy(() => import("./editor").then((m) => ({ default: m.Editor })));
 
-// 初回保存直後の `/posts/new` → `/posts/[slug]/edit` 遷移で再マウントされても完了通知を残す。
-let pendingSaveNotice: { uuid: string; message: string } | null = null;
-
 /** ドロップした位置がエディタ内なら、そこへカーソルを移す。 */
 function placeCaret(root: HTMLElement | null, x: number, y: number) {
 	if (!root) return;
@@ -96,14 +93,7 @@ export function PostEditor({
 	const [committedReferences, setCommittedReferences] = useState(initialReferences);
 	const [savedDraft, setSavedDraft] = useState(Boolean(initial.draft));
 	const [editorReady, setEditorReady] = useState(false);
-	const [status, setStatus] = useState<{ error: boolean; message: string } | null>(() => {
-		if (pendingSaveNotice?.uuid === initial.uuid) {
-			const { message } = pendingSaveNotice;
-			pendingSaveNotice = null;
-			return { error: false, message };
-		}
-		return null;
-	});
+	const [status, setStatus] = useState<{ error: boolean; message: string } | null>(null);
 	const handleEditorReady = useCallback(() => setEditorReady(true), []);
 	const [saving, setSaving] = useState(false);
 	const [proofreading, setProofreading] = useState(false);
@@ -306,7 +296,7 @@ export function PostEditor({
 			const { uuid, body } = post;
 			const images = await collectNewImages(body, committedBody);
 			const deletePaths = diffRemovedImagePaths(committedBody, body, imagePaths);
-			const { commitSha } = await fetch("/api/posts/commit", {
+			await fetch("/api/posts/commit", {
 				method: "POST",
 				body: {
 					post: { ...post, slug },
@@ -320,15 +310,9 @@ export function PostEditor({
 			setCommittedReferences(references);
 			setSavedDraft(isDraft);
 			for (const { imageId } of images) removePending(imageId);
-			const savedMessage = `${isDraft ? "下書きを保存しました" : "保存しました"} (${commitSha.slice(0, 7)})`;
-			if (isNew) pendingSaveNotice = { uuid, message: savedMessage };
-			setStatus({ error: false, message: savedMessage });
-			// Pin the uuid in the URL so a reload before the CDN manifest
-			// catches up reuses it instead of minting a duplicate article.
-			await router.visit(routeUrl("/posts/[slug]/edit", { params: { slug }, query: { uuid } }), {
+			// The uuid makes the post page read the repository: the CDN is 1-2 minutes behind.
+			await router.visit(routeUrl("/posts/[slug]", { params: { slug }, query: { uuid } }), {
 				replace: true,
-				// Same page: a transition would only freeze the editor while typing goes on.
-				viewTransition: false,
 			});
 		} catch (e) {
 			setStatus({ error: true, message: errorMessage(e) });
@@ -338,7 +322,8 @@ export function PostEditor({
 	}
 
 	return (
-		<section className="flex flex-col">
+		// 保存が終わると記事ページへ移るため、保存中の編集は失われる。それを防ぐために操作を止める。
+		<section className="flex flex-col" inert={saving}>
 			{/* textarea so long titles wrap like the published heading; newlines are not allowed. */}
 			<textarea
 				aria-label="タイトル"

@@ -11,7 +11,7 @@ export type Props = InferProps<typeof loader>;
 export const loader = defineHandler(async (c) => {
 	requireAuthorPage(c);
 	const { slug } = c.req.param() as PageParams<"/posts/[slug]/edit">;
-	// uuid pinned in the URL after the first save (see PostEditor).
+	// The post page adds the uuid when the post may not be in the CDN manifest yet.
 	return getEditorPost({ slug, knownUuid: c.req.query("uuid") });
 });
 

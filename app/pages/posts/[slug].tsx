@@ -30,7 +30,7 @@ export default function PostPage(post: Props) {
 							<Link
 								href={routeUrl("/posts/[slug]/edit", {
 									params: { slug: post.slug },
-									query: post.draft ? { uuid: post.uuid } : undefined,
+									query: post.fromRepo ? { uuid: post.uuid } : undefined,
 								})}
 								className="nav-link"
 							>
@@ -55,7 +55,7 @@ export default function PostPage(post: Props) {
 				markdown={post.body}
 				articleId={post.uuid}
 				cdnBaseUrl={post.cdnBaseUrl}
-				draft={post.draft}
+				fromRepo={post.fromRepo}
 				className="article"
 			/>
 			<ReferenceList references={post.references} />

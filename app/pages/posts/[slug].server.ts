@@ -5,7 +5,7 @@ import type { PageParams } from "void/routes";
 import { isAllowedAuthor } from "../../lib/auth";
 import { resolvePostDate } from "../../lib/format-date";
 import { getHagakiClient } from "../../lib/hagaki";
-import { findDraftBySlug } from "../../lib/post-editor-server";
+import { findDraftBySlug, findSavedPost } from "../../lib/post-editor-server";
 import { getCitedReferences, getDraftCitedReferences } from "../../lib/references";
 import { buildRelatedGraph } from "../../lib/related-graph";
 import { getRelatedIndex } from "../../lib/related-posts";
@@ -21,16 +21,19 @@ export type Props = InferProps<typeof loader>;
 
 export const loader = defineHandler(async (c) => {
 	const { slug } = c.req.param() as PageParams<"/posts/[slug]">;
-	const [published, relatedIndex] = await Promise.all([
+	// リポジトリの内容は執筆者にだけ見せる。読者のリクエストでは GitHub API を叩かない。
+	const isAuthor = isAllowedAuthor(c.get("authSession")?.user);
+	// エディタは保存後に uuid を付けて移ってくる。CDN への反映を待たずに保存した内容を見せる。
+	const savedUuid = isAuthor ? c.req.query("uuid") : undefined;
+	const [saved, published, relatedIndex] = await Promise.all([
+		savedUuid ? findSavedPost(savedUuid, slug) : null,
 		getHagakiClient()
 			.posts.getBySlug(slug)
 			.catch(() => null),
 		getRelatedIndex(),
 	]);
-	// 下書きは執筆者にだけ見せる。読者のリクエストでは GitHub API を叩かない。
-	const draft =
-		!published && isAllowedAuthor(c.get("authSession")?.user) ? await findDraftBySlug(slug) : null;
-	const post = published ?? draft;
+	const fromRepo = saved ?? (!published && isAuthor ? await findDraftBySlug(slug) : null);
+	const post = fromRepo ?? published;
 	if (!post) return c.notFound();
 	c.header(
 		"Cache-Control",
@@ -53,8 +56,10 @@ export const loader = defineHandler(async (c) => {
 		updated: updated ?? null,
 		ogImageUrl,
 		body,
-		draft: draft !== null,
-		references: await (draft ? getDraftCitedReferences : getCitedReferences)(uuid, body),
+		draft: Boolean(post.draft),
+		/** Read from the repository, so its images and references may not be on the CDN yet. */
+		fromRepo: fromRepo !== null,
+		references: await (fromRepo ? getDraftCitedReferences : getCitedReferences)(uuid, body),
 		related: buildRelatedGraph(relatedIndex, uuid),
 		cdnBaseUrl: env.HAGAKI_CDN_BASE_URL,
 	};
