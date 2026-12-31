@@ -25,12 +25,12 @@ describe("ARTICLE_COMPONENTS", () => {
 		expect(html("- **a**\n  b")).toContain("<strong>a</strong><br/>b");
 	});
 
-	test("breaks at <MobileBreak /> only on narrow screens", () => {
-		const br = '<br class="sm:hidden"/>';
-		expect(html("a<MobileBreak />b\nc")).toBe(`<p>a${br}b<br/>c</p>`);
-		expect(html("> *あ、*<MobileBreak />*い*")).toContain(`<em>あ、</em>${br}<em>い</em>`);
-		expect(html("## あ<MobileBreak />い")).toBe(`<h2>あ${br}い</h2>`);
-		expect(html("`<MobileBreak />`")).not.toContain("<br");
+	test("turns <SoftBreak /> into a line break opportunity", () => {
+		const wbr = "<wbr/>";
+		expect(html("a<SoftBreak />b\nc")).toBe(`<p>a${wbr}b<br/>c</p>`);
+		expect(html("> *あ、*<SoftBreak />*い*")).toContain(`<em>あ、</em>${wbr}<em>い</em>`);
+		expect(html("## あ<SoftBreak />い")).toBe(`<h2>あ${wbr}い</h2>`);
+		expect(html("`<SoftBreak />`")).not.toContain("<wbr");
 	});
 
 	test("leaves code blocks alone", () => {

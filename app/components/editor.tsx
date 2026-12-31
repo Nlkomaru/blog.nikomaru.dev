@@ -7,7 +7,7 @@ import { citePlugin } from "./cite";
 import { editorI18n } from "./editor-i18n";
 import { imageDragPlugin } from "./image-drag";
 import { imageMenuPlugin } from "./image-menu";
-import { mobileBreakPlugin } from "./mobile-break";
+import { softBreakPlugin } from "./soft-break";
 import { textMenuPlugin } from "./text-menu";
 
 export interface EditorProps {
@@ -51,7 +51,7 @@ export function Editor({
 			directiveDescriptors: alignDescriptors,
 		}),
 		citePlugin({ insertRef: insertCiteRef }),
-		mobileBreakPlugin(),
+		softBreakPlugin(),
 		imageMenuPlugin(),
 		imageDragPlugin(),
 		textMenuPlugin({ onPickImage, onImprove }),

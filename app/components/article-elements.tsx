@@ -6,7 +6,7 @@ import {
 	isValidElement,
 	type ReactNode,
 } from "react";
-import { MOBILE_BREAK } from "../lib/mobile-break";
+import { SOFT_BREAK } from "../lib/soft-break";
 import { ImageFigure } from "./image-figure";
 import { Zoomable } from "./zoomable";
 
@@ -74,7 +74,7 @@ const INLINE = new Set<unknown>([BodyLink, strong, em, del, "code", "input", "su
 /**
  * 段落の中の改行を `<br>` にする。エディタは改行を `\n` のまま保存し、改行として見せるが、
  * Markdown の仕様では空白になるため、記事の見た目をエディタにそろえる。
- * hagaki が文字のまま残す `<MobileBreak />` は、狭い画面だけの `<br>` にする。
+ * hagaki が文字のまま残す `<SoftBreak />` は、`<wbr>` にする。
  */
 function withBreaks(children: ReactNode): ReactNode {
 	const nodes = Children.toArray(children);
@@ -86,10 +86,8 @@ function withBreaks(children: ReactNode): ReactNode {
 		if (node === "\n" && !(isInline(nodes[i - 1]) && isInline(nodes[i + 1]))) return [node];
 		return node.split("\n").flatMap((line, n) => {
 			const parts = line
-				.split(MOBILE_BREAK)
-				.flatMap((part, m) =>
-					m === 0 ? [part] : [<br key={`mobile-${i}-${n}-${m}`} className="sm:hidden" />, part],
-				);
+				.split(SOFT_BREAK)
+				.flatMap((part, m) => (m === 0 ? [part] : [<wbr key={`wbr-${i}-${n}-${m}`} />, part]));
 			return n === 0 ? parts : [<br key={`br-${i}-${n}`} />, ...parts];
 		});
 	});

@@ -83,7 +83,7 @@ describe("seo helpers", () => {
 			title: "Title",
 			slug: "s",
 			created: "2026-02-22",
-			body: "Body<MobileBreak /> text. `<MobileBreak />`",
+			body: "Body<SoftBreak /> text. `<SoftBreak />`",
 			references: [
 				{
 					id: "r1",
@@ -97,7 +97,7 @@ describe("seo helpers", () => {
 			],
 		});
 		expect(md).toContain("# Title");
-		expect(md).toContain("\nBody text. `<MobileBreak />`\n");
+		expect(md).toContain("\nBody text. `<SoftBreak />`\n");
 		expect(md).toContain("Published: 2026-02-22");
 		expect(md).toContain("Canonical: https://www.nikomaru.dev/blog/s");
 		expect(md).toContain("[1] Alice. [Paper](https://example.com) Conf, 2026");
