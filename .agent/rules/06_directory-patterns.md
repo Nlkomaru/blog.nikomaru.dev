@@ -7,7 +7,7 @@
   - `index.tsx`: トップページ（記事一覧）
   - `posts/[slug].tsx`: 記事詳細ページ
   - `posts/new.tsx`: 記事新規作成ページ（`ssr = false`、スラッグはタイトルから生成）
-  - `posts/[slug]/edit.tsx`: 記事編集ページ（`ssr = false`、保存後は `?uuid=` を URL に保持）
+  - `posts/[slug]/edit.tsx`: 記事編集ページ（`ssr = false`、保存後は `/posts/<slug>?uuid=` に移動）
   - `auth/sign-in.tsx`: GitHub サインイン / サインアウト（page actions）
   - `_not-found.tsx`, `_error.tsx`: エラー表示
 - `app/routes/` - API ルート
