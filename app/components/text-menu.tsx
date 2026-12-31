@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from "react";
 import { ALIGNMENTS } from "../lib/alignments";
 import { align, changeAlign, unalign } from "./editor-blocks";
 import { FloatingMenu, MenuButton } from "./floating-menu";
+import { insertMobileBreak } from "./mobile-break";
 
 interface TextMenuParams {
 	onPickImage: () => void;
@@ -155,6 +156,12 @@ function TextMenu({ onPickImage, onImprove }: TextMenuParams) {
 				<s>S</s>
 			</MenuButton>
 			{alignButtons}
+			<MenuButton
+				title="選んだ文字の後ろに、スマホだけの改行を入れる（Ctrl+Shift+Enter）"
+				onClick={() => insertMobileBreak(realm)}
+			>
+				スマホ改行
+			</MenuButton>
 			<MenuButton
 				onClick={() => {
 					const selection = realm
