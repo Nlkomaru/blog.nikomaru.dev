@@ -21,11 +21,12 @@ import {
 	useRef,
 	useState,
 } from "react";
+import type { Suggestion } from "shuhitsu";
+import { useSuggestions } from "shuhitsu/react";
 import { FetchError, fetch } from "void/client";
 import { routeUrl } from "void/routes";
 import { changeCitedId, citedIds, parseBibtex, type Reference } from "../lib/bibliography";
 import { isDateOnly, toJstDateOnly } from "../lib/format-date";
-import { applySuggestion, type Suggestion } from "../lib/proofread";
 import { collectNewImages, createThumbnail, handleInsertImage } from "../lib/post-editor-images";
 import { removedImagePaths } from "../lib/post-images";
 import { CitedIdsContext, ReferencesContext } from "./cited-ids";
@@ -95,8 +96,19 @@ export function PostEditor({
 	const [status, setStatus] = useState<{ error: boolean; message: string } | null>(null);
 	const handleEditorReady = useCallback(() => setEditorReady(true), []);
 	const [saving, setSaving] = useState(false);
-	const [proofreading, setProofreading] = useState(false);
-	const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+	const { suggestions, pending, run, apply, dismiss } = useSuggestions({
+		request: async ({ body, selection, signal }) => {
+			const found = await fetch("/api/posts/proofread", {
+				method: "POST",
+				body: { body, selection },
+				signal,
+			});
+			return found.suggestions;
+		},
+		// 直前の編集が `post` に届く前でも、今の本文を読めるようにする。
+		getBody: () => editorRef.current?.getMarkdown() ?? post.body,
+		setBody: replaceBody,
+	});
 	const [suggestionTitle, setSuggestionTitle] = useState("校正");
 	const sideRef = useRef<HTMLElement | null>(null);
 	const [imagesEncoding, setImagesEncoding] = useState(false);
@@ -209,18 +221,14 @@ export function PostEditor({
 	}
 
 	/** 校正の提案をもらう。`selection` があれば、その範囲を読みやすくする案をもらう。 */
-	async function requestSuggestions(body: string, selection?: string) {
-		setProofreading(true);
+	async function requestSuggestions(selection?: string) {
 		setStatus(selection ? { error: false, message: "改善案を考えています" } : null);
 		try {
-			const found = await fetch("/api/posts/proofread", {
-				method: "POST",
-				body: { body, selection },
-			});
-			setSuggestions(found.suggestions);
+			const found = await run(selection);
+			if (!found) return;
 			setSuggestionTitle(selection ? "改善" : "校正");
 			setStatus(
-				found.suggestions.length === 0
+				found.length === 0
 					? { error: false, message: "直したほうがよい箇所は見つかりませんでした" }
 					: null,
 			);
@@ -228,34 +236,17 @@ export function PostEditor({
 			requestAnimationFrame(() => sideRef.current?.scrollIntoView({ block: "nearest" }));
 		} catch (e) {
 			setStatus({ error: true, message: errorMessage(e) });
-		} finally {
-			setProofreading(false);
 		}
 	}
 
 	function onImprove(selection: string) {
 		// 右揃えの中の編集は、フォーカスが外れたときに本文へ反映される。
 		if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-		setTimeout(() => {
-			const body = editorRef.current?.getMarkdown();
-			if (body) void requestSuggestions(body, selection);
-		});
-	}
-
-	function dismissSuggestions(done: Suggestion[]) {
-		setSuggestions((current) => current.filter((suggestion) => !done.includes(suggestion)));
+		setTimeout(() => void requestSuggestions(selection));
 	}
 
 	function applySuggestions(accepted: Suggestion[]) {
-		let body = post.body;
-		let skipped = 0;
-		for (const suggestion of accepted) {
-			const next = applySuggestion(body, suggestion);
-			if (next === null) skipped++;
-			else body = next;
-		}
-		if (body !== post.body) replaceBody(body);
-		dismissSuggestions(accepted);
+		const skipped = apply(accepted).length;
 		setStatus(
 			skipped > 0
 				? { error: true, message: `本文が変わっていたため、${skipped}件は反映できませんでした` }
@@ -410,7 +401,7 @@ export function PostEditor({
 						title={suggestionTitle}
 						suggestions={suggestions}
 						onApply={applySuggestions}
-						onDismiss={dismissSuggestions}
+						onDismiss={dismiss}
 					/>
 				)}
 				<ReferencePanel
@@ -447,10 +438,10 @@ export function PostEditor({
 					<button
 						type="button"
 						className="ghost-btn"
-						disabled={!editorReady || proofreading || !post.body.trim()}
-						onClick={() => requestSuggestions(post.body)}
+						disabled={!editorReady || pending || !post.body.trim()}
+						onClick={() => requestSuggestions()}
 					>
-						{proofreading ? "校正中" : "校正"}
+						{pending ? "校正中" : "校正"}
 					</button>
 					{!isNew && (
 						<PostActions
