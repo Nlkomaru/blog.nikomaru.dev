@@ -1,5 +1,6 @@
-import { type Suggestion, suggestionDiff } from "../lib/proofread";
-import { useSuggestionPlaces } from "./suggestion-places";
+import { useRef } from "react";
+import { type Suggestion, suggestionDiff } from "shuhitsu";
+import { useSuggestionPlaces } from "shuhitsu/react";
 
 interface ProofreadPanelProps {
 	/** 「校正」か「改善」。 */
@@ -11,7 +12,17 @@ interface ProofreadPanelProps {
 
 /** 校正や改善の提案。1 件ずつ、またはまとめて本文に反映する。 */
 export function ProofreadPanel({ title, suggestions, onApply, onDismiss }: ProofreadPanelProps) {
-	const { active, setActive, listRef, show } = useSuggestionPlaces(suggestions);
+	const listRef = useRef<HTMLUListElement | null>(null);
+	const { active, setActive, show } = useSuggestionPlaces(suggestions, {
+		getRoot: () => document.querySelector(".mdxeditor-root-contenteditable"),
+		ignore: ".cite, .soft-break, .image-figure, .cm-editor",
+		onEnter: (suggestion) => {
+			// 狭い画面では一覧が本文の下にあるので、書いている場所から動かさない。
+			if (!window.matchMedia("(min-width: 1280px)").matches) return;
+			const item = listRef.current?.children[suggestions.indexOf(suggestion)];
+			item?.scrollIntoView({ block: "nearest" });
+		},
+	});
 	return (
 		<section aria-labelledby="proofread-panel">
 			<div className="flex items-center">
@@ -32,15 +43,15 @@ export function ProofreadPanel({ title, suggestions, onApply, onDismiss }: Proof
 						<li
 							key={suggestion.before}
 							className="suggestion"
-							data-active={suggestion.before === active}
-							onPointerEnter={() => setActive(suggestion.before)}
-							onFocus={() => setActive(suggestion.before)}
+							data-active={suggestion === active}
+							onPointerEnter={() => setActive(suggestion)}
+							onFocus={() => setActive(suggestion)}
 						>
 							<button
 								type="button"
 								title="本文の場所を表示"
 								className="block w-full cursor-pointer text-left"
-								onClick={() => show(suggestion.before)}
+								onClick={() => show(suggestion)}
 							>
 								{head}
 								{removed && <del className="text-taken">{removed}</del>}

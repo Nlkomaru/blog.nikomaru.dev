@@ -30,3 +30,4 @@ minimumReleaseAgeExclude:
   - hono@4.13.24
   - "@morinoparty/hagaki@0.7.1"
   - lexical@0.54.0
+  - shuhitsu@0.1.0
